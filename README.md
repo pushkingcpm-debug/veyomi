@@ -1,6 +1,6 @@
 # VEYOMI — Read Beyond Worlds
 
-Website baca komik: manhwa, manhua, manga dan komik.
+Website baca komik: manhwa, manhua, manga "dan komik".
 
 ## Deploy ke Vercel
 1. Upload folder ini ke GitHub, lalu *Add New Project* di Vercel (Framework: **Other**). Atau tarik-lepas folder ke vercel.com/new.
