@@ -4,7 +4,7 @@ const $=(s,r=document)=>r.querySelector(s);
 const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=encodeURIComponent;
 const px=(p,q)=>'/api/proxy?t=ck&p='+enc(p)+(q?'&q='+enc(new URLSearchParams(q).toString()):'');
-const J=async(p,q)=>{const r=await fetch(px(p,q));if(!r.ok)throw new Error(r.status);return r.json()};
+const J=async(p,q)=>{let er;for(let i=0;i<2;i++){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),24000);try{const r=await fetch(px(p,q),{signal:ac.signal});if(r.ok){const j=await r.json();clearTimeout(tm);return j}clearTimeout(tm);er=new Error(r.status);if(r.status!==502&&r.status!==503&&r.status!==429)break}catch(x){clearTimeout(tm);er=x;if(x&&x.name==='AbortError')break}await new Promise(k=>setTimeout(k,700))}throw er};
 const IM=u=>u?'/api/img?u='+enc(u):'';
 const WS=u=>u?'https://wsrv.nl/?url='+enc(u)+'&n=-1':'';
 const cvr=(s,i)=>i||(CV[s]&&CV[s].i)||'';
@@ -36,18 +36,23 @@ const markRead=(slug,seg)=>{const k='kmk:r:'+slug,a=L(k,[]);if(!a.includes(seg))
 /* profil: XP 10 per chapter selesai (>=96%), 100 XP per level */
 const RK=[['Panel Rookie',1,50,''],['Page Explorer',51,150,''],['Chapter Hunter',151,300,''],['Manga Adventurer',301,500,''],['Arc Breaker',501,800,''],['Story Conqueror',801,1200,''],['Panel Master',1201,1800,''],['Manga Emperor',1801,2500,''],['Infinite Reader',2501,4000,''],['VEYOMI Immortal',4001,0,'']];
 const rankIdx=n=>{let i=-1;RK.forEach((r,k)=>{if(n>=r[1])i=k});return i};
-const ACH=[['','Baca Pertama',s=>s.ch>=1],['','Streak 7 Hari',s=>s.st>=7],['','50 Chapter',s=>s.ch>=50],['','10 Komik',s=>s.cm>=10],['','100 Chapter',s=>s.ch>=100],['','Story Conqueror',s=>s.ch>=801]];
+const ACH=[['👑','Developer',s=>s.dv],['📖','Baca Pertama',s=>s.ch>=1],['🔥','Streak 7 Hari',s=>s.st>=7],['⚡','Streak 30 Hari',s=>s.st>=30],['📚','50 Chapter',s=>s.ch>=50],['🌟','10 Komik',s=>s.cm>=10],['💎','100 Chapter',s=>s.ch>=100],['💜','Level 10',s=>s.lv>=10],['🗓️','Aktif 30 Hari',s=>s.d>=30],['🏆','500 Chapter',s=>s.ch>=500],['🌠','Story Conqueror',s=>s.ch>=801],['🐉','Legenda 2500',s=>s.ch>=2500]];
 const stats=()=>{let ch=0,cm=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('kmk:r:')){const a=JSON.parse(localStorage.getItem(k));if(Array.isArray(a)&&a.length){ch+=a.length;cm++}}}}catch(_){}
-  const xp=ch*10+L('kmk:bx',0);return {ch,cm,xp,lv:Math.floor(xp/100)+1,st:Math.max(L('kmk:bs',0),streak())}};
+  const xp=ch*10+L('kmk:bx',0);return {ch,cm,xp,lv:Math.floor(xp/100)+1,st:Math.max(L('kmk:bs',0),streak()),d:L('kmk:days',[]).length,dv:!!(AU&&AU.v)}};
 const tyBadge=t=>CT[t]?`<span class="kty ${t.toLowerCase()}">${t}</span>`:'';
 const tyTag=t=>CT[t]?`<span class="kty">${t}</span>`:'';
+/* v40: status Ongoing / Complete (disimpan di peranti) */
+const ST={};try{Object.assign(ST,JSON.parse(localStorage.getItem('kmk:st')||'{}'))}catch(_){}
+const stNorm=t=>{t=String(t==null?'':t).toLowerCase();return /tamat|complet|finish|selesai|\bend(ed)?\b|\bdone\b/.test(t)?'Complete':/on-?\s?going|berjalan|berlanjut|releas|publish|aktif|update/.test(t)?'Ongoing':''};
+let stT=0;const stSet=(s,t)=>{const v=stNorm(t);if(!s||!v||ST[s]===v)return;ST[s]=v;const k=Object.keys(ST);if(k.length>800)delete ST[k[0]];clearTimeout(stT);stT=setTimeout(()=>{try{localStorage.setItem('kmk:st',JSON.stringify(ST))}catch(_){}},800)};
+const stBadge=s=>ST[s]?`<span class="kst ${ST[s].toLowerCase()}">${ST[s]}</span>`:'';
 const IC={play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.8v14.4a1 1 0 0 0 1.5.86l12-7.2a1 1 0 0 0 0-1.72l-12-7.2A1 1 0 0 0 7 4.8z"/></svg>',trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9z"/><path d="M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/></svg>'};
-const norm=it=>{if(it.manga_id){const sl=it.manga_id,ty=shKind(it.format)||SHC[String(it.country||'').toUpperCase()]||'',im=cov(it.cover_portrait||it.cover||it.background_image);if(ty)tySet(sl,ty);cvSet(sl,it.title,im);
+const norm=it=>{if(it.manga_id){const sl=it.manga_id,ty=shKind(it.format)||SHC[String(it.country||'').toUpperCase()]||'',im=cov(it.cover_portrait||it.cover||it.background_image);if(ty)tySet(sl,ty);stSet(sl,it.status);cvSet(sl,it.title,im);
   return {s:sl,y:ty,r:it.rating!=null?String(it.rating):'',w:it.views||'',t:it.title||'',at:it.alternative_title||'',g:(it.genres||[]).map(x=>x.slug),i:im,c:it.latest_chapter!=null?shNum(it.latest_chapter):'',a:it.latest_chapter_time?ago(Date.parse(it.latest_chapter_time)):''}}
  const lc=it.latestChapter&&it.latestChapter.title,ch=it.chapter||(lc&&(lc.match(/Chapter\s*[\d.]+/i)||[])[0])||'';
-  const sl=it.slug||sg(it.detailUrl||it.link||it.href||it.url),ty=kind(it.type||it.tipe||it.comic_type||it.jenis||it.kind);if(ty)tySet(sl,ty);cvSet(sl,it.title,cov(pick(it)));
+  const sl=it.slug||sg(it.detailUrl||it.link||it.href||it.url),ty=kind(it.type||it.tipe||it.comic_type||it.jenis||it.kind);if(ty)tySet(sl,ty);stSet(sl,it.status);cvSet(sl,it.title,cov(pick(it)));
   return {s:sl,y:ty,r:it.rating||it.score||'',w:it.views||it.view||'',t:it.title||'',i:cov(pick(it)),c:/unknown/i.test(ch)?'':ch,a:it.time_ago||(/^Update/.test(it.description||'')?it.description:'')}};
-const items=d=>{const a=d&&(d.comics||d.results||(d.data&&(d.data.results||d.data)))||[];return (Array.isArray(a)?a:[]).map(norm).filter(x=>x.s)};
+const items=d=>{const a=d&&(d.comics||d.results||(d.data&&(d.data.results||d.data)))||[];return (Array.isArray(a)?a:[]).filter(Boolean).map(norm).filter(x=>x&&x.s)};
 /* v12: sumber Shinigami (id komik & chapter berupa UUID). Lewat /api/proxy yang sama: /comic/shinigami/... */
 const UU=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s||'');
 const hd=s=>String(s||'').replace(/&#x([0-9a-f]+);/gi,(_,h)=>String.fromCodePoint(parseInt(h,16))).replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(+n)).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\\([\[\]*<>_`()#!-])/g,'$1').replace(/\s*\n\s*\n\s*/g,'\n\n').trim();
@@ -56,7 +61,7 @@ const SH='/shinigami',shJ=(p,q)=>J(SH+p,q);
 const MD_='md_',isMd=s=>typeof s==='string'&&s.startsWith(MD_),mdSl=s=>s.slice(MD_.length),mdJ=(p,q)=>J('/maid'+p,q);
 const mdAgo=t=>{t=String(t||'').trim();const m=t.match(/^(\d+)\s*(s|m|h|d|w|bln|mo|th|y)$/i);if(!m)return t;return m[1]+' '+({s:'detik',m:'menit',h:'jam',d:'hari',w:'minggu',bln:'bulan',mo:'bulan',th:'tahun',y:'tahun'}[m[2].toLowerCase()])+' lalu'};
 const mdChap=t=>String(t||'').replace(/^Ch\.?\s*/i,'Chapter ');
-const mdNorm=it=>{if(!it||!it.slug)return null;const sl=MD_+String(it.slug),im=cov(it.banner),lc=it.latest_chapter||{};cvSet(sl,it.title,im);
+const mdNorm=it=>{if(!it||!it.slug)return null;const sl=MD_+String(it.slug),im=cov(it.banner),lc=it.latest_chapter||{};stSet(sl,it.status);cvSet(sl,it.title,im);
   return {s:sl,y:'',r:it.rating!=null?String(it.rating):'',w:'',t:it.title||'',at:'',g:[],i:im,c:mdChap(lc.title),a:mdAgo(lc.time)}};
 const mdItems=d=>{const a=d&&d.data;return (Array.isArray(a)?a:[]).map(mdNorm).filter(Boolean)};
 const MDNC=new Set(),MDD=new Map();
@@ -111,7 +116,7 @@ const mkSort=(a,b)=>{const x=parseFloat(mkNum(a.slug)),y=parseFloat(mkNum(b.slug
 const mkAgo=t=>{const n=Date.parse(t);return isNaN(n)?'':ago(n)};
 const mkNorm=it=>{if(!it||!it.slug||!it.title||/[?=\s]/.test(String(it.slug)))return null;
   const sl=MK_+it.slug,ty=kind(it.type),im=cov(it.image),rt=parseFloat(it.rating)>0?String(it.rating):'';
-  if(ty)tySet(sl,ty);cvSet(sl,it.title,im);
+  if(ty)tySet(sl,ty);stSet(sl,it.status);cvSet(sl,it.title,im);
   const top=(it.chapters||[]).filter(c=>c&&c.slug).sort(mkSort)[0];
   return {s:sl,y:ty,r:rt,w:'',t:it.title,at:'',g:[],i:im,c:top?mkChap(top):(it.latestChapter?'Chapter '+it.latestChapter:''),a:top?mkAgo(top.time):''}};
 const mkItems=d=>{if(!d)return [];const k=['mangaList','projects','results','popularToday'].find(x=>Array.isArray(d[x])),seen=new Set();
@@ -147,7 +152,7 @@ const kyLine=t=>String(t||'').split('\n')[0].replace(/\s+/g,' ').trim();
 const kyAgo=t=>{const m=String(t||'').match(/(\d+)\s*(second|minute|hour|day|week|month|year)s?\s+ago/i);return m?m[1]+' '+({second:'detik',minute:'menit',hour:'jam',day:'hari',week:'minggu',month:'bulan',year:'tahun'}[m[2].toLowerCase()])+' lalu':''};
 const kyNorm=it=>{if(!it||!it.slug||!it.title||/[?=\s]/.test(String(it.slug))||/\(novel\)/i.test(it.title)||/-novel$/.test(it.slug))return null;
   const sl=KY_+it.slug,im=cov(it.imageSrc||it.image),rt=parseFloat(it.rating)>0?String(it.rating):'';
-  cvSet(sl,it.title,im);
+  stSet(sl,it.status);cvSet(sl,it.title,im);
   const c0=(it.chapters||[])[0],ch=it.latestChapter?kyLine(it.latestChapter):(c0?kyLine(c0.title):'');
   return {s:sl,y:(TY[sl]&&TY[sl]!=='-')?TY[sl]:'',r:rt,w:'',t:kyLine(it.title),at:'',g:[],i:im,c:ch,a:c0?kyAgo(c0.timeAgo):''}};
 const kyItems=d=>{if(!d)return [];const k=['trending','latestUpdates','seriesList','results','data','list','komikList','mangaList'].find(x=>Array.isArray(d[x])),seen=new Set();
@@ -212,16 +217,23 @@ const css=`#kmk{--bg:#0a0b1a;--cd:#14162b;--c2:#1e2140;--pu:#6c63ff;--ac:#4da3ff
 .kb h1{margin:0;font-size:15px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kb .kpb{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--bd)}.kb .kpb i{display:block;height:100%;width:0;background:var(--pu);transition:width .15s}
 .ks{margin:30px 0 0;scroll-margin-top:76px}.ks h2{font-size:21px;font-weight:800;margin:0 0 16px}
-.kg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;align-items:start}
+.kg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:start}
 .kr{display:flex;gap:14px;overflow-x:auto;scrollbar-width:none;align-items:flex-start;scroll-snap-type:x proximity;padding-bottom:4px}.kr::-webkit-scrollbar{display:none}
-.kr .kc{flex:none;width:170px;scroll-snap-align:start}
+.kr .kc{flex:none;width:140px;scroll-snap-align:start}
 .kc{display:block;min-width:0;position:relative;background:var(--cd);border:1px solid var(--bd);border-radius:12px;overflow:hidden;transition:transform .2s,border-color .2s}
 .kc:hover{transform:translateY(-4px);border-color:var(--pu)}
 .kc img,.kph{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:center top;display:block;background:var(--c2)}
 .kph{display:grid;place-items:center;font-size:34px;font-weight:800;color:#5b608f;background:linear-gradient(135deg,#1e2140,#14162b)}
-.kc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;font-weight:700;margin:10px 12px 4px;line-height:1.35;min-height:2.7em}
-.kc small{display:block;color:var(--mu);font-size:12px;margin:0 12px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kc b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:700;margin:7px 7px 3px;line-height:1.3;min-height:2.6em}
+.kc small{display:block;color:var(--mu);font-size:11px;margin:0 7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kty{position:absolute;top:8px;left:8px;z-index:1;padding:3px 8px;border-radius:8px;font-size:11px;font-weight:800;line-height:1.3;color:#fff;background:var(--pu);box-shadow:0 2px 8px #0009;pointer-events:none}
+.kst{position:absolute;top:34px;left:8px;z-index:1;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:800;line-height:1.3;color:#fff;box-shadow:0 2px 8px #0009;pointer-events:none;letter-spacing:.2px}
+.kst.ongoing{background:#16a34a}.kst.complete{background:#2563eb}
+.kst.in{position:static;top:auto;left:auto;display:inline-block;padding:4px 11px;border-radius:14px;font-size:12px;box-shadow:none;margin-left:2px}
+.kc.rc .kst{top:30px;left:8px}.kpt .kc.rc .kst{left:auto;right:8px}
+#kt .kc .kst{top:38px;left:4px;font-size:9px;padding:2px 6px}
+.btn .spn{border-color:#fff5;border-top-color:#fff}.lkb .spn{margin-right:6px}
+.btn:disabled,.lkb:disabled{opacity:.75;cursor:wait}
 .kty.manhwa,.kco.manhwa{background:#5b7cff}.kty.manhua,.kco.manhua{background:#f08a24}.kty.manga,.kco.manga{background:#e5484d}.kty.komik,.kco.komik{background:#1fa971}
 .kpg{display:block;height:4px;background:var(--bd);overflow:hidden}.kpg u{display:block;height:100%;background:var(--pu);text-decoration:none}
 .kx{position:absolute;top:6px;right:6px;z-index:2;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
@@ -265,9 +277,9 @@ const css=`#kmk{--bg:#0a0b1a;--cd:#14162b;--c2:#1e2140;--pu:#6c63ff;--ac:#4da3ff
 .rk-e{display:flex;align-items:center;gap:13px;background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}.rk-e:hover{border-color:var(--pu)}
 .rk-e img,.rk-e .kph{width:55px;height:65px;aspect-ratio:auto;object-fit:cover;border-radius:8px;flex:none;font-size:20px}
 .rk-n{width:32px;color:var(--pl);font-weight:700}.rk-i{flex:1;min-width:0}.rk-i h4{font-size:13px;margin:0;overflow-wrap:anywhere}.rk-i p{font-size:11px;color:var(--mu);margin:6px 0 0}.rk-v{color:var(--pl);font-size:12px;white-space:nowrap}
-@media(max-width:900px){.kg{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.kg{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:700px){.vh{height:58px;padding:0 5%}.vnav{display:none}.vc{padding:18px 5% 10px}.hero{padding:28px 22px;min-height:210px}.hero h1{font-size:30px}
-.kg{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}.kr .kc{width:132px}.kd{padding:14px 14px 40px}.kh img{width:108px}
+.kg{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px}.kr .kc{width:104px}.kd{padding:14px 14px 40px}.kh img{width:108px}
 .vbn{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:30;background:#0f1124;border-top:1px solid var(--bd);justify-content:space-around;padding:10px 5% calc(10px + env(safe-area-inset-bottom,0px))}
 .vbn a{font-size:11px;color:var(--mu);text-align:center;line-height:1.5}.vbn a.on{color:var(--pl)}.vf{padding-bottom:90px}}.pr-e{display:flex;align-items:center;gap:15px;background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:15px;margin-bottom:10px}
 .pr-e.cur{border-color:#8b7dff;background:#1d1f45}.pr-e.lock{opacity:.7}
@@ -281,7 +293,7 @@ const css=`#kmk{--bg:#0a0b1a;--cd:#14162b;--c2:#1e2140;--pu:#6c63ff;--ac:#4da3ff
 .vlogo{display:flex;align-items:center;gap:10px}.vlogo svg{display:block;flex:none}.vb{color:#ffc933;font-style:normal;font-weight:900;margin-left:5px;text-shadow:0 0 6px #ffb80088}
 .spn{display:inline-block;width:16px;height:16px;border:2px solid var(--bd);border-top-color:var(--pu);border-radius:50%;animation:spn .8s linear infinite;vertical-align:-3px;margin-right:8px}@keyframes spn{to{transform:rotate(360deg)}}
 .emp{text-align:center;padding:48px 20px}.emi{font-size:54px;margin-bottom:10px}.emp h3{margin:0 0 6px;font-size:17px}.emp p{color:var(--mu);font-size:13px;margin:0 auto;max-width:320px;line-height:1.6}.emp .btn{margin-top:18px}
-.vf a{color:var(--pl)}.lkb{display:inline-block}select.lkb{background:var(--cd);color:var(--tx)}button.kch{font-size:13px;cursor:pointer}
+.vf a{color:var(--pl)}.lkb{display:inline-block}select.lkb{background:var(--cd);color:var(--tx)}button.kch{font-size:13px;cursor:pointer}.kz{gap:6px}.kz .kch{padding:5px 11px;font-size:12px;font-weight:500}
 .dlb{margin-left:8px;min-width:34px;height:28px;padding:0 9px;border-radius:14px;border:1px solid var(--bd);background:#191c38;color:var(--pl);font-size:12px;font-weight:800;vertical-align:middle}.dlb.st-done{color:#4cc38a;border-color:#4cc38a55}.dlb.st-downloading{background:var(--pu);color:#fff;border-color:var(--pu)}.dlb.st-failed{color:#ff6b6b;border-color:#ff6b6b66}.dlb.st-paused{color:#ffd24a}
 .dlp{background:linear-gradient(135deg,#2b2a6b,#0f1124 70%);border-color:#4a4fa8;box-shadow:0 0 28px #6c63ff1f}.dlp h3{margin:0 0 12px;font-size:16px}
 .dlbar{height:6px;border-radius:4px;background:#262a4d;overflow:hidden;margin:10px 0 6px}.dlbar i{display:block;height:100%;background:linear-gradient(90deg,#5a4bf0,#38bdf8);border-radius:4px;transition:width .2s}.dlbar.big{height:10px}
@@ -291,11 +303,11 @@ const css=`#kmk{--bg:#0a0b1a;--cd:#14162b;--c2:#1e2140;--pu:#6c63ff;--ac:#4da3ff
 @media(max-width:700px){.dlr{flex-wrap:wrap}.dla{width:100%}.dla .lkb{flex:1}}.kch.on{background:var(--pu);color:#fff}.dls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dls label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--mu);font-weight:700}.dls select{height:38px;border-radius:10px;border:1px solid var(--bd);background:#191c38;color:#f2f3ff;padding:0 8px;font-size:13px}.dsz{color:var(--mu)}.dsz2{font-style:normal;font-size:11px;color:var(--mu);margin-left:8px;vertical-align:middle}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.cal u{text-decoration:none;text-align:center;font-size:11px;color:var(--mu);padding-bottom:4px}.cal i{display:block}.cd{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:var(--cd);font-size:13px;font-weight:600;color:var(--mu)}.cd.l1{background:#2e3480;color:#fff}.cd.l2{background:#4a52c8;color:#fff}.cd.l3{background:#5a4bf0;color:#fff}.cd.l4{background:#a9b4ff;color:#1a0f33}.cd.td{outline:2px solid var(--pl)}
 .cnv{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.cnv button{width:40px;height:40px;border-radius:50%;border:1px solid var(--bd);background:var(--cd);color:#fff;font-size:20px}.cnv b{font-size:17px}
-.wc{padding:26px 20px;border-radius:20px;margin:0 0 14px;text-align:center}.wc small{letter-spacing:3px;font-size:11px;font-weight:700;opacity:.85}.wc strong{display:block;font-size:44px;font-weight:900;margin:10px 0 6px;line-height:1.1}.wc p{margin:0;font-size:14px;opacity:.9}.w1{background:linear-gradient(135deg,#5a4bf0,#38bdf8)}.w2{background:linear-gradient(135deg,#6c63ff,#a855f7)}.w3{background:linear-gradient(135deg,#f59e0b,#ef4444)}.w4{background:linear-gradient(135deg,#10b981,#0ea5e9)}.w5{background:var(--cd);border:1px solid var(--bd);text-align:left}.w5 small{display:block;margin-bottom:12px;text-align:center}.w6{background:linear-gradient(135deg,#2b2a6b,#14162b);border:1px solid var(--pu)}
+.wc{padding:26px 20px;border-radius:20px;margin:0 0 14px;text-align:center}.wc small{letter-spacing:3px;font-size:11px;font-weight:700;opacity:.85}.wc strong{display:block;font-size:44px;font-weight:900;margin:10px 0 6px;line-height:1.1}.wc p{margin:0;font-size:14px;opacity:.9}.w1{background:linear-gradient(135deg,#5a4bf0,#38bdf8)}.w2{background:linear-gradient(135deg,#8b5cf6,#3b82f6)}.w3{background:linear-gradient(135deg,#f59e0b,#ef4444)}.w4{background:linear-gradient(135deg,#10b981,#0ea5e9)}.w5{background:var(--cd);border:1px solid var(--bd);text-align:left}.w5 small{display:block;margin-bottom:12px;text-align:center}.w6{background:linear-gradient(135deg,#2b2a6b,#14162b);border:1px solid var(--pu)}
 .mlc{position:fixed;inset:0;z-index:60;pointer-events:none}.cf{position:absolute;inset:0;overflow:hidden}.cf i{position:absolute;top:-16px;width:8px;height:14px;animation:cfl 2.6s ease-in forwards}@keyframes cfl{to{transform:translateY(105vh) rotate(540deg)}}
 .mlb{pointer-events:auto;position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 22px;border-radius:16px;background:linear-gradient(135deg,#2b2a6b,#14162b);border:1px solid var(--pu);box-shadow:0 8px 30px #000a,0 0 24px #6c63ff55;text-align:center;max-width:88vw}.mlb b{font-size:17px}.mlb span{font-size:14px}.mlb small{color:var(--pl);font-weight:700}
 .kc.cc,.kc.rc{background:none;border:0;border-radius:0;overflow:visible}
-.kr .kc.cc,.kr .kc.rc{width:clamp(138px,40vw,210px)}
+.kr .kc.cc,.kr .kc.rc{width:clamp(104px,29vw,150px)}
 .cp{position:relative;border-radius:16px;overflow:hidden;background:var(--c2)}
 .cp::after{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;background:linear-gradient(transparent,rgba(5,6,16,.88));pointer-events:none}
 .cov{position:absolute;left:12px;right:12px;bottom:14px;z-index:1;display:flex;flex-direction:column;gap:2px}
@@ -307,7 +319,7 @@ const css=`#kmk{--bg:#0a0b1a;--cd:#14162b;--c2:#1e2140;--pu:#6c63ff;--ac:#4da3ff
 .kc.cc .kx svg{width:15px;height:15px}
 .kc.cc .kty,.kc.rc .kty{background:var(--ac);text-transform:uppercase;letter-spacing:.3px;font-size:10px}
 .kc.cc .kty{left:46px}
-.kc.cc>b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-height:0;margin:10px 2px 3px;font-size:15px;font-weight:600}
+.kc.cc>b{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;min-height:0;margin:7px 2px 3px;font-size:12.5px;font-weight:600}
 .clb{display:block;font-style:normal;font-size:13px;font-weight:600;color:var(--ac);margin:0 2px}
 .kc.cc .kpg{position:absolute;left:0;right:0;bottom:0;z-index:2;height:3px;background:#ffffff33}
 .kc.cc .kpg u{background:var(--ac)}
@@ -379,26 +391,125 @@ const css=`#kmk{--bg:#0a0b1a;--cd:#14162b;--c2:#1e2140;--pu:#6c63ff;--ac:#4da3ff
 .vlogo{color:var(--pl)}.hero{background:linear-gradient(110deg,#2b2a6b,#17110a 70%)}
 @media(max-width:700px){.vbn{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border:0;border-radius:26px;background:linear-gradient(90deg,#5a4bf0,#4da3ff);padding:10px 14px;box-shadow:0 8px 24px #000a}
 .vbn a{color:#e8eaff;font-weight:700}.vbn a.on{color:#fff;text-shadow:0 1px 2px #0005}.vf{padding-bottom:104px}}
+
+/* === v32: UI beranda gaya KOMIKKU + semua kad sama saiz === */
+.kc img.kcv{width:100%;aspect-ratio:3/4!important;height:auto!important;object-fit:cover!important;object-position:center top!important;min-height:0!important}
+
+/* === v33: ukuran cover diperbaiki, cari di paling atas, kartu lanjutkan membaca === */
+.kcv{min-height:0!important}
+.kk-cc{width:84px;aspect-ratio:3/4;position:relative;background:var(--c2);flex:none}
+.kk-cc img.kcv,.kk-cc .kph{width:100%;height:100%!important;aspect-ratio:3/4!important;object-fit:cover!important;object-position:center top!important;display:block;border-radius:12px}
+.kk-cont{align-items:stretch}.kk-ci{align-self:center}
+.kty.kk-ty{position:static;display:inline-block;margin:0 0 10px;font-size:12px;padding:4px 10px;pointer-events:auto}
+.rk-e img.kcv,.rk-e .kph{width:55px;height:65px!important;aspect-ratio:auto!important;object-fit:cover!important;object-position:center top!important;border-radius:8px}
+.pd-i img.kcv{width:min(100%,115px);height:auto!important;aspect-ratio:1!important;object-fit:cover!important;object-position:center top!important}
+.pd-i.first img.kcv{width:min(100%,145px)}
+.dlh img.kcv{width:46px;height:62px!important;aspect-ratio:auto!important;object-fit:cover!important}
+.kh img.kcv{width:130px;height:auto!important;aspect-ratio:3/4!important;object-fit:cover!important;object-position:center top!important}
+.kb .kch{flex:none;background:var(--pu);color:#fff;font-size:12px;font-weight:800;padding:5px 11px;border-radius:10px;white-space:nowrap}
+.vlt{display:flex;flex-direction:column;line-height:1.1}.vlt small{font-size:10px;font-weight:600;letter-spacing:.6px;color:var(--mu);margin-top:3px;text-transform:none}
+.vav.vbell{width:42px;height:42px;min-width:42px;padding:0;border:0;background:none;color:#fff;border-radius:50%}.vbell .bdg{top:4px;right:4px;min-width:10px;height:10px;font-size:0;padding:0;border-radius:50%}.vbell .bdg:not([hidden]){display:block}
+.vpa{position:relative;display:flex;align-items:center;gap:4px;color:var(--mu);flex:none}
+.vpi{width:42px;height:42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;font-weight:800;font-size:17px;border:2px solid #8b7dff;box-shadow:0 0 12px #8b7dff66}
+.vpi img{width:100%;height:100%;object-fit:cover;display:block}
+.vpa.dev .vpi{border-color:#ffc933;box-shadow:0 0 12px #ffb80088}
+.vcr{position:absolute;top:-13px;left:14px;font-style:normal;font-size:19px;line-height:1;color:#ffc933;text-shadow:0 0 8px #ffb800aa;transform:rotate(14deg);pointer-events:none}
+.vtop .vh{height:66px}.vr{align-items:center;gap:4px}
+.vlt{background:linear-gradient(90deg,#c084fc,#60a5fa);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}.vlt small{-webkit-text-fill-color:var(--mu)}
+.btn,.rtabs button.sel,.rk-tabs button.sel,.kb .kch{background:linear-gradient(90deg,#8b5cf6,#3b82f6)!important;border-color:transparent!important;color:#fff!important}
+.vpa:not(.dev) .vpi{border-color:#7c8dff;box-shadow:0 0 12px #5b7cff66}
+html,body{background-image:radial-gradient(60% 40% at 85% 0%,#4338ca33,transparent),radial-gradient(50% 35% at 0% 10%,#2563eb22,transparent);background-attachment:fixed}
+/* === v39: profil gaya baru === */
+.np-hero{position:relative;overflow:hidden;border-radius:25px;padding:14px 8px 18px;background:linear-gradient(180deg,rgba(8,10,65,.15),rgba(8,10,55,.6),#0b0d42),linear-gradient(135deg,#2b2a6b,#4b4ad6 55%,#6c63ff) center/cover;border:1px solid #3a3a8f}
+.np-cover{height:110px;display:flex;justify-content:space-between;align-items:flex-start;padding:0 6px}
+.np-ch{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:20px;background:rgba(8,9,35,.6);backdrop-filter:blur(8px);font-size:12px;font-weight:700}.np-ch svg{width:13px;height:13px}
+.np-main{display:flex;align-items:center;gap:15px;padding:0 10px}
+.np-aw{width:112px;height:112px;flex:none;position:relative}
+.np-av{width:100%;height:100%;border-radius:50%;overflow:hidden;border:4px solid #9c64ff;box-shadow:0 0 20px #784bff;background:#2a2d5c;display:grid;place-items:center;font-size:40px;font-weight:800}
+.np-av.dev{border-color:#ffc933;box-shadow:0 0 20px #ffb800aa}.np-av>*{width:100%;height:100%;object-fit:cover;display:grid;place-items:center}
+.np-cr{position:absolute;top:-16px;right:6px;font-size:28px;transform:rotate(14deg);filter:drop-shadow(0 0 6px #ffb800aa)}
+.np-cam{position:absolute;bottom:0;right:0;width:36px;height:36px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;font-size:15px;padding:0;display:grid;place-items:center}
+.np-inf{min-width:0}.np-inf h1{margin:0;font-size:22px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;overflow-wrap:anywhere}
+.np-vf{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#38a9ff;font-size:12px}
+.np-un{margin:4px 0 0;font-size:12px;color:#c3b8ff}
+.np-lv{display:inline-block;margin:10px 6px 0 0;padding:6px 14px;border-radius:30px;font-size:12px;font-weight:700;background:linear-gradient(90deg,#923dff,#526eff)}.np-lv.dv{background:linear-gradient(90deg,#d99a00,#ffc933);color:#2a1b00}
+.np-bio{margin:16px 10px 0;font-size:13px;color:#e3dcff}
+.np-bd{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;text-align:center;margin:16px 6px 0}
+.np-bd i,.np-ag i{display:block;font-style:normal;font-size:30px;filter:drop-shadow(0 0 8px #a75aff)}.np-bd p{font-size:10px;margin:6px 0 0;line-height:1.3}
+.np-in{display:block;margin:16px 10px 0;text-align:center;padding:11px;border-radius:14px;font-weight:700;font-size:14px;background:linear-gradient(90deg,#8b5cf6,#3b82f6);color:#fff}
+.np-st{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0;padding:16px 4px;border-radius:22px;background:linear-gradient(135deg,#22216d,#111b55);border:1px solid #7451ff}
+.np-st div{text-align:center;border-right:1px solid #6154ae;min-width:0}.np-st div:last-child{border:0}
+.np-st i{display:block;font-style:normal;font-size:20px}.np-st b{display:block;font-size:17px;margin-top:2px}.np-st small{font-size:10px;color:#c4baff}
+.np-pn{background:linear-gradient(145deg,#211d68,#111440);border:1px solid #8159ff;border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 0 15px #5230b522}
+.np-pt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.np-pt h3{margin:0;font-size:15px}.np-pt span{font-size:12px;color:#c4baff}
+.np-pt button{border:1px solid #9870ff;border-radius:30px;padding:8px 14px;background:linear-gradient(90deg,#783aff,#476bff);color:#fff;font-size:11px;font-weight:700}
+.np-pn .pbar{margin:0 0 10px}.np-pn .pbar i{background:linear-gradient(90deg,#8b5cf6,#3b82f6)}
+.np-ag{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;text-align:center}.np-ag p{font-size:10px;margin:6px 0 0;line-height:1.3}.np-ag .off{opacity:.3;filter:grayscale(1)}
+@media(max-width:380px){.np-aw{width:92px;height:92px}.np-inf h1{font-size:18px}}
+.vtop .kq{padding-left:44px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b7dff' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center;background-size:20px}
+.vtop .vs button.vfl{width:48px;min-width:48px;padding:0;display:grid;place-items:center;color:var(--pl)}
+.vtop{position:sticky;top:0;z-index:30;background:#0a0b1af7;backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+.vtop .vh{position:relative;border-bottom:0;background:none;backdrop-filter:none}
+.vtop .vs{margin:0;padding:2px 6% 12px}
+.vtop~.vc{padding-top:14px}.vtop~.vc .ks{scroll-margin-top:130px}
+@media(max-width:700px){.kh img.kcv{width:108px}.vtop .vs{padding:2px 5% 10px}}
+.kk-hero{position:relative;overflow:hidden;min-height:230px;border-radius:20px;padding:25px;margin-bottom:6px;display:flex;align-items:center;background:linear-gradient(110deg,#11132c,#4338ca 65%,#2f6bff)}
+.kk-hc{position:relative;z-index:1;max-width:62%}
+.kk-tr{color:#facc15;font-weight:700;margin-bottom:12px;font-size:14px}
+.kk-hero h1{font-size:30px;line-height:1.15;margin:0 0 10px;font-weight:800;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.kk-g{margin:0;color:#ddd;font-size:13px}
+.kk-btn{display:inline-block;margin-top:16px;padding:13px 22px;border-radius:30px;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(90deg,#8b5cf6,#3b82f6)}
+.kk-hi{position:absolute;right:20px;top:50%;transform:translateY(-50%) rotate(4deg);height:78%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;box-shadow:0 10px 30px #000a;opacity:.95}
+.kk-st{display:flex;justify-content:space-between;align-items:center;margin:0 0 15px}.kk-st h2{margin:0!important;font-size:20px}.kk-st a{color:#8fa2ff;font-size:13px;text-decoration:none}
+#kp .rtabs{gap:10px;margin:0 0 16px}
+#kp .rtabs button{background:#1d2032;border:1px solid #33364a;border-radius:30px;padding:12px 18px;font-size:14px;color:#fff;white-space:nowrap}
+#kp .rtabs button.sel{background:#6d5ef0;border-color:#6d5ef0}
+#kp .kr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;overflow:visible}
+#kp .kr .kc.rc{width:auto}
+.kk-cont{display:flex;align-items:center;gap:14px;background:#1b1e30;border-radius:16px;padding:12px}
+.kk-cc{width:84px;flex:none;border-radius:12px;overflow:hidden}.kk-cc .kph{border-radius:12px}
+.kk-ci{flex:1;min-width:0}.kk-ci h3{margin:0 0 8px;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kk-ci p{margin:0;color:#aaa;font-size:13px}.kk-pt{margin-top:7px!important}
+.kk-pr{height:7px;background:#37394c;border-radius:10px;margin-top:12px;overflow:hidden}.kk-pr span{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#3b82f6)}
+#kt .kg{display:block}
+#kt .kc{display:grid;grid-template-columns:75px 1fr;column-gap:13px;align-items:center;background:none;border:0;border-bottom:1px solid #24263a;border-radius:0;padding:12px 0;overflow:visible}
+#kt .kc:hover{transform:none}
+#kt .kc img.kcv,#kt .kc .kph{grid-row:1/3;width:75px;height:75px!important;aspect-ratio:1!important;border-radius:10px;font-size:28px}
+#kt .kc .kty{top:16px;left:4px;font-size:9px;padding:2px 6px}
+#kt .kc b{align-self:end;min-height:0;margin:0 0 4px;font-size:15px;-webkit-line-clamp:1}
+#kt .kc small{align-self:start;margin:0;font-size:12px}
+@media(min-width:700px){.kk-hero{min-height:300px;padding:40px}.kk-hero h1{font-size:40px}#kp .kr{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:1000px){#kp .kr{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:700px){
+.vbn{left:0;right:0;bottom:0;border-radius:0;background:#151727;border-top:1px solid #303248;box-shadow:none;padding:10px 5% calc(10px + env(safe-area-inset-bottom,0px))}
+.vbn a{color:#999bb3;font-weight:400;font-size:12px;text-shadow:none}.vbn a span{display:block;font-size:22px;line-height:1;margin-bottom:4px}
+.vbn a.on{color:#8fa2ff;text-shadow:none}.vf{padding-bottom:90px}
+.kk-hero{padding:22px}.kk-hero h1{font-size:26px}.kk-hi{right:14px;height:70%}}
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 
 const root=document.createElement('div');root.id='kmk';document.body.appendChild(root);
 /* v66: kad tanpa jenis -> tanya butiran sekali (satu-satu, hanya yang kelihatan), simpan selamanya */
-{const wait=[];let busy=0;
+{const wait=[],STN=new Set();let busy=0;
+ const need=s=>(!ST[s]&&!STN.has(s))||(isMd(s)?!cvr(s,''):(!isMk(s)&&!TY[s]));
  const paint=(s,t)=>root.querySelectorAll('.kc[data-s]').forEach(a=>{if(a.dataset.s===s&&!a.querySelector('.kty'))a.insertAdjacentHTML('afterbegin',tyBadge(t))});
+ const paintSt=s=>{if(!ST[s])return;root.querySelectorAll('.kc[data-s]').forEach(a=>{if(a.dataset.s===s&&!a.querySelector('.kst'))a.insertAdjacentHTML('afterbegin',stBadge(s))})};
  const fillCv=(s,u,t)=>root.querySelectorAll('.kc[data-s]').forEach(a=>{if(a.dataset.s!==s)return;const p=a.querySelector('.kph');if(!p)return;const im=document.createElement('img');im.className='kcv';im.decoding='async';im.referrerPolicy='no-referrer';im.alt=t||'';im.src=u;p.replaceWith(im)});
  const pump=async()=>{if(busy||!wait.length)return;busy=1;const s=wait.shift();
   try{if(isMd(s)){const a=[...root.querySelectorAll('.kc[data-s]')].find(x=>x.dataset.s===s),t=(CV[s]||{}).t||(a&&((a.querySelector('.cn')||a.querySelector('b')||{}).textContent))||'';
-      const u=await mdCover(s,t);if(u)fillCv(s,u,t)}
-   else if(isKy(s)){if(!TY[s]){const d=await kyDetail(s);const t=d.metadata.type;tySet(s,t||'-');paint(s,t)}}
-   else if(!TY[s]&&!UU(s)&&!isMk(s)){const d=await J('/comic/'+s);const t=kind(((d||{}).metadata||{}).type);tySet(s,t||'-');paint(s,t)}}catch(_){}
-  busy=0;setTimeout(pump,300)};
+      if(!cvr(s,'')){const u=await mdCover(s,t);if(u)fillCv(s,u,t)}
+      if(!ST[s]){const d=await mdDetail(s);stSet(s,d.metadata.status);paintSt(s)}}
+   else if(isKy(s)){const d=await kyDetail(s);if(!TY[s]){const t=d.metadata.type;tySet(s,t||'-');paint(s,t)}stSet(s,d.metadata.status);paintSt(s)}
+   else if(isMk(s)){const d=await mkDetail(s);stSet(s,d.metadata.status);paintSt(s)}
+   else if(UU(s)){stSet(s,((await shJ('/detail/'+s)).data||{}).status);paintSt(s)}
+   else{const d=await J('/comic/'+s),m=(d||{}).metadata||{};if(!TY[s]){const t=kind(m.type);tySet(s,t||'-');paint(s,t)}stSet(s,m.status);paintSt(s)}}catch(_){}
+  STN.add(s);busy=0;setTimeout(pump,300)};
  if('IntersectionObserver' in window){
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const s=e.target.dataset.s;if(s&&!wait.includes(s)&&(isMk(s)?0:isMd(s)?!cvr(s,''):!TY[s])){wait.push(s);pump()}}),{rootMargin:'150px'});
-  new MutationObserver(()=>root.querySelectorAll('.kc[data-s]:not([data-w])').forEach(a=>{a.dataset.w=1;if(isMk(a.dataset.s)?0:isMd(a.dataset.s)?!cvr(a.dataset.s,''):!TY[a.dataset.s])io.observe(a)})).observe(root,{childList:true,subtree:true});
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const s=e.target.dataset.s;if(s&&!wait.includes(s)&&need(s)){wait.push(s);pump()}}),{rootMargin:'150px'});
+  new MutationObserver(()=>root.querySelectorAll('.kc[data-s]:not([data-w])').forEach(a=>{a.dataset.w=1;if(need(a.dataset.s))io.observe(a)})).observe(root,{childList:true,subtree:true});
  }}
 const ph=t=>`<div class="kph">${E(String(t||'?').trim().charAt(0).toUpperCase())}</div>`;
-const card=x=>`<a class="kc" href="#/komik/${enc(x.s)}" data-k data-s="${E(x.s)}">${tyBadge(x.y||TY[x.s])}${cvr(x.s,x.i)?`<img class="kcv" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${E(cvr(x.s,x.i))}" alt="${E(x.t)}">`:ph(x.t)}<b>${E(x.t)}</b><small>${E([x.c,x.a].filter(Boolean).join(' · '))}</small></a>`;
+const card=x=>`<a class="kc" href="#/komik/${enc(x.s)}" data-k data-s="${E(x.s)}">${tyBadge(x.y||TY[x.s])}${stBadge(x.s)}${cvr(x.s,x.i)?`<img class="kcv" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${E(cvr(x.s,x.i))}" alt="${E(x.t)}">`:ph(x.t)}<b>${E(x.t)}</b><small>${E([x.c,x.a].filter(Boolean).join(' · '))}</small></a>`;
 const GN='action,adventure,comedy,drama,ecchi,fantasy,harem,historical,horror,isekai,martial-arts,mecha,mystery,psychological,romance,school-life,sci-fi,seinen,shoujo,shounen,slice-of-life,sports,supernatural,thriller,gender-bender,yuri,shoujo-ai,tragedy,magic,one-shot,webtoons,smut'.split(',');
 const gname=v=>v.replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
 const ask18=m=>{if(sessionStorage.getItem('kmk18'))return 1;if(!confirm(m))return 0;sessionStorage.setItem('kmk18','1');return 1};
@@ -413,19 +524,23 @@ function pager(el,fn){
   b.addEventListener('click',e=>{e.preventDefault();load()});return load();
 }
 const sec=(h,id)=>`<div class="ks" id="${id}"><h2>${h}</h2><div class="kg"></div><a class="km2" href="#" data-more>Muat lagi</a></div>`;
-const rcard=x=>`<a class="kc rc" href="#/komik/${enc(x.s)}" data-k data-s="${E(x.s)}"><div class="cp">${cvr(x.s,x.i)?`<img class="kcv" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${E(cvr(x.s,x.i))}" alt="${E(x.t)}">`:ph(x.t)}${tyTag(x.y||TY[x.s])}<div class="cov"><span class="cn">${E(x.t)}</span><span class="cs">${E(x.c||'')}</span></div></div></a>`;
+const rcard=x=>`<a class="kc rc" href="#/komik/${enc(x.s)}" data-k data-s="${E(x.s)}"><div class="cp">${cvr(x.s,x.i)?`<img class="kcv" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${E(cvr(x.s,x.i))}" alt="${E(x.t)}">`:ph(x.t)}${tyTag(x.y||TY[x.s])}${stBadge(x.s)}<div class="cov"><span class="cn">${E(x.t)}</span><span class="cs">${E(x.c||'')}</span></div></div></a>`;
 const ccard=([s,e])=>{const fin=e.p>=96,href=fin?(e.x?'#/komik/'+enc(s)+'/'+enc(e.x):'#/komik/'+enc(s)):'#/komik/'+enc(s)+'/'+enc(e.c),
   sub=fin?(e.x?'Selesai · lanjut berikutnya':'Selesai · sudah terbaru'):[e.n,e.p+'%'].filter(Boolean).join(' · ');
   return `<a class="kc cc" href="${href}" data-k data-s="${E(s)}"><div class="cp">${e.v?`<img class="kcv" loading="lazy" referrerpolicy="no-referrer" src="${E(e.v)}" alt="${E(e.t)}">`:ph(e.t)}<span class="cpl">${IC.play}</span>${tyTag(TY[s])}<button class="kx" data-x="${E(s)}" aria-label="Hapus dari riwayat">${IC.trash}</button><div class="cov"><span class="cn">${E(e.n||'Lanjutkan')}</span><span class="cs">${fin?'Selesai dibaca':'Dibaca '+e.p+'%'}</span></div><i class="kpg"><u style="width:${fin?100:e.p}%"></u></i></div><b>${E(e.t||s)}</b><em class="clb">${fin?(e.x?'Chapter Berikutnya':'Sudah Terbaru'):'Lanjutkan Baca'} →</em></a>`};
-const contRow=()=>{const a=Object.entries(PG).sort((x,y)=>y[1].d-x[1].d).slice(0,12);return a.length?`<div class="ks" id="kcn"><h2>Lanjutkan Membaca</h2><div class="kr">${a.map(ccard).join('')}</div></div>`:''};
+const tyk=s=>CT[TY[s]]?TY[s]:'';
+const contRow=()=>{const a=Object.entries(PG).sort((x,y)=>y[1].d-x[1].d).slice(0,12);if(!a.length)return'';const [s0,e0]=a[0],fin=e0.p>=96,href=fin?(e0.x?'#/komik/'+enc(s0)+'/'+enc(e0.x):'#/komik/'+enc(s0)):'#/komik/'+enc(s0)+'/'+enc(e0.c),rest=a.slice(1);
+  const top=`<a class="kk-cont" href="${href}" data-k><div class="kk-cc">${e0.v?`<img class="kcv" loading="lazy" referrerpolicy="no-referrer" src="${E(e0.v)}" alt="${E(e0.t)}">`:ph(e0.t)}</div><div class="kk-ci">${tyk(s0)?`<span class="kty kk-ty ${tyk(s0).toLowerCase()}">${tyk(s0)} · ${CT[tyk(s0)][1]}</span>`:`<h3>${E(e0.t||s0)}</h3>`}<p>▣ ${E(e0.n||'Lanjutkan')}</p><div class="kk-pr"><span style="width:${fin?100:e0.p}%"></span></div><p class="kk-pt">${fin?'Selesai dibaca':e0.p+'% selesai'}</p></div></a>`;
+  return `<div class="ks" id="kcn"><div class="kk-st"><h2>Lanjutkan Membaca</h2><a href="#/komik/@pustaka" data-k>Lihat Semua →</a></div>${top}${rest.length?`<div class="kr" style="margin-top:14px">${rest.map(ccard).join('')}</div>`:''}</div>`};
 const LG='<div class="vlg">'+Object.entries(CT).map(([k,v])=>`<span><b>${k}</b> ${v[1]}</span>`).join('')+'</div>';
-const hdr=a=>`<header class="vh"><a class="vlogo" href="#/komik" data-k>${LOGO(32)}<span>VEYOMI</span></a><nav class="vnav"><a href="#/komik" data-k${a==='h'?' class="on"':''}>Home</a><a href="#" data-sc="kt">Terbaru</a><a href="#" data-sc="kgn">Genre</a><a href="#/komik/@pustaka" data-k${a==='l'?' class="on"':''}>Pustaka</a><a href="#/komik/@profil" data-k${a==='p'?' class="on"':''}>Profil</a></nav><div class="vr"><a class="vav" href="#/komik/@notif" data-k aria-label="Notifikasi">Notif<span class="bdg"${unread()?'':' hidden'}>${unread()>9?'9+':unread()}</span></a></div></header>`;
-const bnav=a=>`<nav class="vbn"><a href="#/komik" data-k${a==='h'?' class="on"':''}>Home</a><a href="#" data-sc="kt">Terbaru</a><a href="#" data-sc="kgn">Genre</a><a href="#/komik/@pustaka" data-k${a==='l'?' class="on"':''}>Pustaka</a><a href="#/komik/@profil" data-k${a==='p'?' class="on"':''}>Profil</a></nav>`;
-const foot='<div class="vf"><a href="#/komik/@about" data-k>Tentang</a> · <a href="#/komik/@terms" data-k>Ketentuan</a> · <a href="#/komik/@misi" data-k>Misi</a> · <a href="#/komik/@unduhan" data-k>Unduhan</a><br>© 2026 VEYOMI · Read Beyond Worlds</div>';
+const hdAv=()=>{const pf=pfGet(),nm=AU?AU.n:'',ini=nm?nm.charAt(0).toUpperCase():'?';return `<a class="vpa${AU&&AU.v?' dev':''}" href="#/komik/@profil" data-k aria-label="Profil">${AU&&AU.v?'<i class="vcr">♛</i>':''}<span class="vpi">${pf.a?`<img src="${E(pf.a)}" alt="" referrerpolicy="no-referrer">`:E(ini)}</span><svg class="vch" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></a>`};
+const hdr=a=>`<header class="vh"><a class="vlogo" href="#/komik" data-k>${LOGO(32)}<span class="vlt">VEYOMI<small>Baca. Jelajah. Nikmati.</small></span></a><nav class="vnav"><a href="#/komik" data-k${a==='h'?' class="on"':''}>Home</a><a href="#" data-sc="kt">Terbaru</a><a href="#" data-sc="kgn">Genre</a><a href="#/komik/@pustaka" data-k${a==='l'?' class="on"':''}>Pustaka</a><a href="#/komik/@profil" data-k${a==='p'?' class="on"':''}>Profil</a></nav><div class="vr"><a class="vav vbell" href="#/komik/@notif" data-k aria-label="Notifikasi"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="bdg"${unread()?'':' hidden'}>${unread()>9?'9+':unread()}</span></a>${hdAv()}</div></header>`;
+const bnav=a=>`<nav class="vbn"><a href="#/komik" data-k${a==='h'?' class="on"':''}><span>⌂</span>Home</a><a href="#" data-sc="kt"><span>✦</span>Terbaru</a><a href="#" data-sc="kgn"><span>▦</span>Genre</a><a href="#/komik/@pustaka" data-k${a==='l'?' class="on"':''}><span>♧</span>Pustaka</a><a href="#/komik/@profil" data-k${a==='p'?' class="on"':''}><span>♙</span>Profil</a></nav>`;
+const foot='<div class="vf"><a href="#/komik/@about" data-k>Tentang</a> · <a href="#/komik/@terms" data-k>Ketentuan</a> · <a href="#/komik/@misi" data-k>Misi</a><br>© 2026 VEYOMI · Read Beyond Worlds</div>';
 /* ranking: podium top-3 + senarai penuh, tab ikut jenis */
 const RT=[['all','Semua'],['manhwa','Manhwa'],['manhua','Manhua'],['manga','Manga'],['komik','Komik']];
 const fmtV=v=>{v=+v;return v>=1e6?(v/1e6).toFixed(1)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(v)};
-const rkVal=x=>x.n!=null?x.n+' chapter':x.w?fmtV(x.w)+' views':x.r?'Rating '+x.r:'';
+const rkVal=x=>x.n!=null?x.n+' chapter':x.w?fmtV(x.w)+' views':x.r?'★ '+x.r:(x.c||'');
 const tyl=x=>{const t=x.y||TY[x.s];return CT[t]?t:''};
 const rkImg=x=>cvr(x.s,x.i)?`<img class="kcv" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="${E(cvr(x.s,x.i))}" alt="${E(x.t)}">`:ph(x.t);
 function rankHTML(a,type,empty){
@@ -504,7 +619,7 @@ const LOGO=n=>`<img src="/logo.png" alt="VEYOMI" style="display:block;height:${n
 const VB='<i class="vb" title="Developer VEYOMI">✓</i>';
 const empty=(ic,t,d,href,cta)=>`<div class="emp">${ic?`<div class="emi">${ic}</div>`:''}<h3>${t}</h3><p>${d}</p>${href?`<a class="btn" href="${href}" data-k>${cta}</a>`:''}</div>`;
 let AU=L('kmk:au',null),auTab='l',pT=0,syT=0;
-const AJ=(a,b)=>fetch('/api/auth?a='+a,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},AU?{Authorization:'Bearer '+AU.tk}:{}),body:JSON.stringify(b||{})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.err||('Error '+r.status));e.st=r.status;throw e}return j});
+const AJ=(a,b)=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);return fetch('/api/auth?a='+a,{method:'POST',signal:ac.signal,headers:Object.assign({'Content-Type':'application/json'},AU?{Authorization:'Bearer '+AU.tk}:{}),body:JSON.stringify(b||{})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.err||('Error '+r.status));e.st=r.status;throw e}return j}).catch(x=>{if(x&&x.st)throw x;const e=new Error(x&&x.name==='AbortError'?'Server terlalu lambat membalas. Coba lagi.':'Tidak ada koneksi ke server. Periksa internet lalu coba lagi.');e.st=0;throw e}).finally(()=>clearTimeout(tm))};
 const snap=()=>{const r={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('kmk:r:'))r[k.slice(6)]=L(k,[])}}catch(_){}return {r,pg:PG,bm:BM,lk:LK,dy:L('kmk:days',[]),bs:L('kmk:bs',0),bx:L('kmk:bx',0),ms:L('kmk:ms',{}),dc:L('kmk:dc',{}),dl:L('kmk:dl',{}),ac:L('kmk:ac',{}),wr:L('kmk:wr',{}),ml:L('kmk:ml',0)}};
 const merge=d=>{if(!d)return;
   for(const s in d.r||{}){const a=L('kmk:r:'+s,[]),u=[...new Set([...a,...d.r[s]])];if(u.length!==a.length)S('kmk:r:'+s,u.slice(-3000))}
@@ -516,7 +631,7 @@ const merge=d=>{if(!d)return;
 const pushNow=()=>{const d=snap();if(JSON.stringify(d).length>4e5)d.pg={};return AJ('push',{d,lb:L('kmk:lbp',1)})};
 const push=()=>{if(!AU)return;clearTimeout(syT);syT=setTimeout(()=>pushNow().catch(()=>{}),4000)};
 async function pull(){if(!AU)return;try{merge((await AJ('pull')).d);await pushNow()}catch(e){if(e.st===401){AU=null;try{localStorage.removeItem('kmk:au')}catch(_){}}else throw e}}
-const acCard=()=>`<a class="panel" href="#/komik/@akun" data-k style="display:flex;align-items:center;gap:14px"><span class="avatar">${AU?E(AU.n).charAt(0).toUpperCase():'?'}</span><div style="flex:1;min-width:0"><b>${AU?E(AU.n)+(AU.v?VB:''):'Masuk / Daftar'}</b><p class="mut" style="margin:4px 0 0;font-size:12px">${AU?(AU.v?'Akun Developer · ':'')+'Progres tersinkron':'Sinkronkan progres ke akun'}</p></div>›</a><div class="act" style="margin-top:0"><a class="lkb" href="#/komik/@misi" data-k>Misi</a><a class="lkb" href="#/komik/@notif" data-k>Notifikasi</a><a class="lkb" href="#/komik/@kalender" data-k>Kalender</a><a class="lkb" href="#/komik/@wrapped" data-k>Wrapped</a><a class="lkb" href="#/komik/@pustaka" data-k>Perpustakaan</a><a class="lkb" href="#/komik/@unduhan" data-k>Unduhan</a><a class="lkb" href="#/komik/@leaderboard" data-k>Leaderboard</a></div>`;
+const acCard=()=>`<a class="panel" href="#/komik/@akun" data-k style="display:flex;align-items:center;gap:14px"><span class="avatar">${AU?E(AU.n).charAt(0).toUpperCase():'?'}</span><div style="flex:1;min-width:0"><b>${AU?E(AU.n)+(AU.v?VB:''):'Masuk / Daftar'}</b><p class="mut" style="margin:4px 0 0;font-size:12px">${AU?(AU.v?'Akun Developer · ':'')+'Progres tersinkron':'Sinkronkan progres ke akun'}</p></div>›</a><div class="act" style="margin-top:0"><a class="lkb" href="#/komik/@misi" data-k>Misi</a><a class="lkb" href="#/komik/@notif" data-k>Notifikasi</a><a class="lkb" href="#/komik/@kalender" data-k>Kalender</a><a class="lkb" href="#/komik/@wrapped" data-k>Wrapped</a><a class="lkb" href="#/komik/@pustaka" data-k>Perpustakaan</a><a class="lkb" href="#/komik/@leaderboard" data-k>Leaderboard</a></div>`;
 /* misi: [id,judul,ikon,target,XP,periode,progres] */
 const wkDays=()=>{const a=[],d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));for(let i=0;i<7;i++){a.push(dayKey(d));d.setDate(d.getDate()+1)}return a};
 const pk=p=>p==='d'?dayKey(new Date()):wkDays()[0];
@@ -552,11 +667,17 @@ const act2=e=>{
   if(m){const d=MS.find(x=>x[0]===m.dataset.ms),k=d&&d[0]+':'+pk(d[5]),ms=L('kmk:ms',{});if(d&&d[6]()>=d[3]&&!ms[k]){ms[k]=1;S('kmk:ms',ms);S('kmk:bx',L('kmk:bx',0)+d[4]);missions()}return true}
   const at=e.target.closest('[data-at]');if(at){auTab=at.dataset.at;account();return true}
   const au=e.target.closest('[data-auth]');
-  if(au){const em=$('#ae',root).value.trim(),pw=$('#ap',root).value,nm=$('#an',root),sy=$('#sy',root);au.disabled=true;sy.textContent='Memproses…';
-    AJ(auTab==='r'?'reg':'login',{e:em,p:pw,n:nm?nm.value:''}).then(r=>{AU={tk:r.tk,n:r.n,v:r.v};S('kmk:au',AU);return pull().catch(()=>{})}).then(()=>account()).catch(er=>{au.disabled=false;sy.textContent=er.st===503?'Server akun belum aktif (Redis belum disambung).':er.message});return true}
+  if(au){if(au.disabled)return true;const ae=$('#ae',root),ap=$('#ap',root),an=$('#an',root),sy=$('#sy',root),em=ae.value.trim(),pw=ap.value,reg=auTab==='r',lbl=reg?'Daftar':'Masuk';
+    if(!/^\S+@\S+\.\S+$/.test(em)){sy.textContent='Isi email dengan benar.';ae.focus();return true}
+    if(pw.length<8){sy.textContent='Kata sandi minimal 8 karakter.';ap.focus();return true}
+    const ins=[ae,ap,an].filter(Boolean),lock=v=>{ins.forEach(x=>x.disabled=v);au.disabled=v;au.innerHTML=v?'<i class="spn"></i>'+(reg?'Mendaftar…':'Masuk…'):lbl;au.setAttribute('aria-busy',v?'true':'false')};
+    lock(true);sy.textContent='Memproses…';
+    AJ(reg?'reg':'login',{e:em,p:pw,n:an?an.value:''}).then(r=>{AU={tk:r.tk,n:r.n,v:r.v};S('kmk:au',AU);sy.textContent='Menyinkron progres…';return pull().catch(()=>{})}).then(()=>account()).catch(er=>{if(!au.isConnected)return;lock(false);sy.textContent=er.st===503?'Server akun belum aktif (Redis belum disambung).':er.st===401?'Email atau kata sandi salah.':er.message})
+    return true}
   if(e.target.closest('[data-out]')){AJ('out').catch(()=>{});AU=null;try{localStorage.removeItem('kmk:au')}catch(_){}account();return true}
-  if(e.target.closest('[data-sync]')){const sy=$('#sy',root);sy.textContent='Menyinkron…';pull().then(()=>{sy.textContent='Tersinkron '+new Date().toLocaleTimeString()}).catch(er=>{sy.textContent=er.message});return true}
+  if(e.target.closest('[data-sync]')){const sb=e.target.closest('[data-sync]'),sy=$('#sy',root);if(sb.disabled)return true;sb.disabled=true;sb.innerHTML='<i class="spn"></i>Menyinkron…';sy.textContent='';const done=()=>{sb.disabled=false;sb.textContent='Sinkron sekarang'};pull().then(()=>{done();sy.textContent='Tersinkron '+new Date().toLocaleTimeString()}).catch(er=>{done();sy.textContent=er.message});return true}
   return false};
+root.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&/^(ae|ap|an)$/.test(e.target.id)){e.preventDefault();const b=$('[data-auth]',root);if(b&&!b.disabled)b.click()}});
 const doc=(h,body)=>{++tok;root.scrollTop=0;root.innerHTML=bar(h)+`<div class="kd"><div>${LOGO(64)}</div><h2 style="margin-top:14px;font-size:22px">${h}</h2>${body}</div>${foot}`};
 const ABOUT=`<div class="ky">VEYOMI — Read Beyond Worlds — adalah situs baca komik online untuk manhwa, manhua, manga, dan komik. Kami ingin membaca terasa nyaman di layar telepon: cepat, ringan, dan bisa dipasang di layar utama seperti aplikasi.</div><h2>Yang bisa kamu lakukan</h2><div class="ky">• Menemukan komik berdasarkan jenis dan genre
 • Menyimpan bookmark, melanjutkan bacaan, dan melihat riwayat
@@ -598,7 +719,7 @@ function celebrate(h,n){const o=$('.mlc',root);if(o)o.remove();const cl=['#6c63f
   setTimeout(()=>{const x=$('.mlc',root);if(x)x.remove()},6500)}
 /* v8: unduhan offline (IndexedDB) — hanya komik yang diizinkan server (DL_ALLOW) */
 let dlCfg=null,DLCTX=null,dlRun=0,dlUrls=[];const DL={};
-const dlCfgP=fetch('/api/dl').then(r=>r.json()).then(c=>{dlCfg=c}).catch(()=>{});
+const dlCfgP=Promise.resolve();/* unduhan dimatikan */
 /* v9: tetapan unduhan — auto retry, had serentak, auto hapus cache lama, kualiti gambar */
 const DLS0={conc:3,chs:1,retry:3,age:0,q:'asli'},DLS=Object.assign({},DLS0,L('kmk:dls',{}));
 const dlSet=(k,v)=>{DLS[k]=v;S('kmk:dls',DLS)};
@@ -630,12 +751,13 @@ const dlSave=m=>{if(m.st==='deleted')return;const {ac,urls,_s,...r}=m;return tx(
 const imgPut=(seg,i,b)=>tx('img','readwrite',t=>t.objectStore('img').put(b,seg+'|'+i));
 const imgAll=(seg,n)=>tx('img','readonly',t=>{const s=t.objectStore('img'),rs=[];for(let i=0;i<n;i++)rs.push(s.get(seg+'|'+i));return {get result(){return rs.map(r=>r.result)}}});
 const dlReady=tx('ch','readonly',t=>t.objectStore('ch').getAll()).then(a=>{(a||[]).forEach(m=>{if(m.st==='downloading'||m.st==='queued'){m.st='paused';dlSave(m)}DL[m.seg]=m})}).catch(()=>{});
+const dlWait=()=>Promise.race([dlReady,new Promise(r=>setTimeout(r,1200))]);
 const fmtB=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':n>=1e3?Math.round(n/1e3)+' KB':(n||0)+' B';
 const dlPct=m=>m.n?Math.round(m.k/m.n*100):0;
 const dlLabel=m=>!m?'Unduh':m.st==='done'?'Selesai':m.st==='downloading'?dlPct(m)+'%':m.st==='queued'?'Antri':m.st==='paused'?'Jeda '+dlPct(m)+'%':'Gagal';
 const dlSz=seg=>{const m=DL[seg];return m&&m.size?`<em class="dsz2" data-sz="${E(seg)}">${fmtB(m.size)}</em>`:''};
 const dlBtn=(slug,seg)=>DLOK(slug)?dlSz(seg)+`<button class="dlb st-${(DL[seg]||{}).st||'none'}" data-dl="${E(seg)}" data-sl="${E(slug)}" aria-label="Unduh chapter">${dlLabel(DL[seg])}</button>`:'';
-const offBanner=()=>navigator.onLine?'':'<a class="kcn" href="#/komik/@unduhan" data-k style="margin:0 0 6px"><span>Kamu sedang offline · Buka Unduhan</span><small>›</small></a>';
+const offBanner=()=>'';const _offOld=()=>navigator.onLine?'':'<a class="kcn" href="#/komik/@unduhan" data-k style="margin:0 0 6px"><span>Kamu sedang offline · Buka Unduhan</span><small>›</small></a>';
 const dlErr=e=>e&&e.name==='QuotaExceededError'?'Penyimpanan penuh':String((e&&e.message)||e||'Gagal');
 const onDl=()=>location.hash==='#/komik/@unduhan';
 function dlPaint(seg){
@@ -667,7 +789,7 @@ async function dlJob(m){
         try{
           await imgAcq(ac.signal);let b;
           try{
-            const r=await fetch('/api/img?u='+enc(m.urls[i])+'&dl='+enc(m.slug),{signal:ac.signal});
+            const r=await fetch('/api/img?u='+enc(m.urls[i]),{signal:ac.signal});
             if(!r.ok){const x=new Error(r.status===403?'Tidak diizinkan':'HTTP '+r.status);x.fatal=r.status===403||r.status===404||r.status===414;throw x}
             b=await r.blob();
           }finally{imgRel()}
@@ -754,8 +876,9 @@ function downloads(keep){
 let rl=null,popItems=null,gTop=null;
 async function home(){
   const my=++tok;root.scrollTop=0;
-  root.innerHTML=hdr('h')+`<div class="vc"><div id="kh0"><div class="ks kpt" id="kpt" hidden><h2 class="rch">🔥 Komik Populer</h2><div class="kr"></div></div><section class="hero"><small>SELAMAT DATANG DI VEYOMI</small><h1>Read Beyond Worlds.</h1><p>Jelajahi manhwa, manhua, manga, dan komik. Temukan cerita yang membawamu ke dunia lain.</p></section>${LG}</div><div class="vs"><input class="kq" id="kq" type="search" placeholder="Cari komik favoritmu…" enterkeyhint="search"><button data-rnd aria-label="Acak">Acak</button></div><div id="ksr" class="ks" hidden></div><div id="ko">${offBanner()}${contRow()}<div class="ks" id="ked" hidden><h2>Pilihan Editor</h2><div class="kr"></div></div><div class="ks" id="kp"><h2 class="rch">${IC.spark}Rekomendasi</h2><div class="rtabs">${[['all','Semua'],['manhwa','Manhwa'],['manga','Manga'],['manhua','Manhua'],['komik','Komik']].map((t,i)=>`<button data-rf="${t[0]}"${i?'':' class="sel"'}>${t[1]}</button>`).join('')}</div><div class="kr"></div></div><a class="kcn" href="#/komik/@leaderboard" data-k style="margin-top:28px"><span>Leaderboard</span><small>Peringkat pembaca &amp; komik ›</small></a>${sec('🆕 Pembaruan Terbaru','kt')}<div class="ks" id="kgn"><h2>Jelajahi Genre</h2><div class="kz">${GN.map(v=>`<a class="kch" href="#/komik/genre/${v}" data-k>${gname(v)}</a>`).join('')}</div></div>${sec('Komik Berwarna','kw')}</div></div>${foot}${bnav('h')}`;
+  root.innerHTML=`<div class="vtop">`+hdr('h')+`<div class="vs"><input class="kq" id="kq" type="search" placeholder="Cari komik favoritmu…" enterkeyhint="search"><button data-rnd aria-label="Acak">Acak</button><button data-sc="kgn" class="vfl" aria-label="Genre"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h3M11 12h9M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div></div><div class="vc"><div id="kh0"><section class="kk-hero" id="khero"><div class="kk-hc"><div class="kk-tr">👑 TRENDING #1</div><h1>Memuat…</h1></div></section><div class="ks kpt" id="kpt" hidden><div class="kk-st"><h2 class="rch">🔥 Populer Minggu Ini</h2><a href="#" data-sc="kp">Lihat Semua →</a></div><div class="kr"></div></div>${LG}</div><div id="ksr" class="ks" hidden></div><div id="ko">${offBanner()}${contRow()}<div class="ks" id="ked" hidden><h2>Pilihan Editor</h2><div class="kr"></div></div><div class="ks" id="kp"><div class="kk-st"><h2 class="rch">${IC.spark}Rekomendasi</h2><a href="#" data-sc="kt">Update Terbaru →</a></div><div class="rtabs">${[['all','Semua'],['manhwa','Manhwa'],['manga','Manga'],['manhua','Manhua'],['komik','Komik']].map((t,i)=>`<button data-rf="${t[0]}"${i?'':' class="sel"'}>${t[1]}</button>`).join('')}</div><div class="kr"></div></div><a class="kcn" href="#/komik/@leaderboard" data-k style="margin-top:28px"><span>Leaderboard</span><small>Peringkat pembaca &amp; komik ›</small></a>${sec('🆕 Update Terbaru','kt')}<div class="ks" id="kgn"><div class="kz">${GN.map(v=>`<a class="kch" href="#/komik/genre/${v}" data-k>${gname(v)}</a>`).join('')}</div></div>${sec('Komik Berwarna','kw')}</div></div>${foot}${bnav('h')}`;
   const ko=$('#ko',root),sr=$('#ksr',root),h0=$('#kh0',root);
+  function heroSet(x){const h=$('#khero',root);if(!h||!x)return;const c=cvr(x.s,x.i),t=x.y||TY[x.s]||'';h.innerHTML=`<div class="kk-hc"><div class="kk-tr">👑 TRENDING #1</div><h1>${E(x.t)}</h1><p class="kk-g">${E([t,x.c].filter(Boolean).join(' • '))}</p><a class="kk-btn" href="#/komik/${enc(x.s)}" data-k>▶ Baca Sekarang</a></div>${c?`<img class="kk-hi" referrerpolicy="no-referrer" decoding="async" src="${E(c)}" alt="${E(x.t)}">`:''}`}
   /* pencarian: tahan balapan permintaan, kesalahan jaringan, tombol × dan ketik langsung */
   const kq=$('#kq',root);let sq=0,lastQ='',dbt=0;
   const resetSearch=()=>{sq++;lastQ='';sr.hidden=true;sr.innerHTML='';ko.hidden=false;h0.hidden=false};
@@ -785,7 +908,7 @@ async function home(){
     try{rl=rl||items(await J('/unlimited'));if(rl.length)go('#/komik/'+enc(rl[Math.floor(Math.random()*rl.length)].s))}catch(_){}
     b.textContent='Acak';
   });
-  {const tp=$('#kpt',root),sv0=L('kmk:pop',null);if(tp&&sv0&&sv0.a&&sv0.a.length){$('.kr',tp).innerHTML=sv0.a.slice(0,10).map(rcard).join('');tp.hidden=false}}
+  {const tp=$('#kpt',root),sv0=L('kmk:pop',null);if(tp&&sv0&&sv0.a&&sv0.a.length){$('.kr',tp).innerHTML=sv0.a.slice(0,10).map(rcard).join('');tp.hidden=false;heroSet(sv0.a[0])}}
   const kp=$('#kp',root);let recA=[],recT='all';
   const recDraw=()=>{const r=$('.kr',kp);if(!r)return;const f=recA.filter(x=>recT==='all'||String(x.y||TY[x.s]||'').toLowerCase()===recT);r.innerHTML=f.length?f.map(rcard).join(''):'<p class="mut" style="padding:18px 0;margin:0">Belum ada komik untuk jenis ini.</p>';r.scrollLeft=0};
   $('.rtabs',kp).addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;e.preventDefault();recT=b.dataset.rf;kp.querySelectorAll('[data-rf]').forEach(x=>x.classList.toggle('sel',x===b));recDraw()});
@@ -793,23 +916,25 @@ async function home(){
   const mkP=mkJ('/home').then(mkItems).catch(()=>[]);
   const yP=kyJ('/home').then(d=>kyItems({trending:d.trending})).catch(()=>[]);
   const pop=Promise.all([J('/populer').then(items).catch(()=>[]),shP,mkP,yP]).then(([o,sp,mp,yp])=>{if(my!==tok)return;const a=mix(sp,o,mp,yp);if(a.length)S('kmk:pop',{t:Date.now(),a:a.slice(0,30)});
-    const sv=L('kmk:pop',null),f=a.length?a:(sv&&sv.a)||[];popItems=f.slice(0,20);{const tp=$('#kpt',root);if(tp&&f.length){$('.kr',tp).innerHTML=f.slice(0,10).map(rcard).join('');tp.hidden=false}}if(f.length){recA=mix(o,sp,mp,yp).concat(f).filter((x,i,r)=>r.findIndex(y=>y.s===x.s)===i).slice(0,36);recDraw()}else kp.remove()});
+    const sv=L('kmk:pop',null),f=a.length?a:(sv&&sv.a)||[];popItems=f.slice(0,20);if(f.length)heroSet(f[0]);{const tp=$('#kpt',root);if(tp&&f.length){$('.kr',tp).innerHTML=f.slice(0,10).map(rcard).join('');tp.hidden=false}}if(f.length){recA=mix(o,sp,mp,yp).concat(f).filter((x,i,r)=>r.findIndex(y=>y.s===x.s)===i).slice(0,36);recDraw()}else{fetch(px('/populer')).then(r=>r.status).catch(()=>0).then(c=>{if(my!==tok||!kp.isConnected)return;const m=c===404?'Folder api tiada di deploy (404). Deploy semula dengan folder api.':c===200?'Server hidup tetapi tiada data diterima.':c?'Sumber komik membalas ralat '+c+'.':'Tiada sambungan ke server.';kp.innerHTML='<div style="padding:18px;margin:12px 0;border:1px solid #2a2d52;border-radius:14px;text-align:center"><b>Komik tidak dapat dimuat</b><p class="mut" style="margin:8px 0">'+m+'</p><button onclick="location.reload()" style="padding:8px 18px;border-radius:10px;border:0;background:#6c63ff;color:#fff;font-weight:700">Cuba semula</button></div>'})}});
   shJ('/slider').then(d=>items({data:d.data||[]})).then(a=>{const ed=$('#ked',root);if(my!==tok||!ed||!a.length)return;$('.kr',ed).innerHTML=a.map(card).join('');ed.hidden=false}).catch(()=>{});
   await Promise.all([pop,pager($('#kt',root),p=>Promise.all([J('/terbaru',{page:p}).then(items).catch(()=>[]),shJ('/latest',{page:p}).then(items).catch(()=>[]),mdJ('/latest',{page:p}).then(mdItems).catch(()=>p===1?mdJ('/api').then(mdItems).catch(()=>[]):[]),mkJ('/list',{order:'update',page:p}).then(mkItems).catch(()=>[]),p===1?kyJ('/home').then(d=>kyItems({latestUpdates:d.latestUpdates})).catch(()=>[]):Promise.resolve([])]).then(([a,b,c,d,e])=>mix(a,b,c,d,e))),pager($('#kw',root),p=>J(p>1?'/berwarna/'+p:'/berwarna').then(items))]);
 }
 
 /* v11: Leaderboard — Pembaca (XP) + Komik terfamous (global, tersimpan) */
-let lbTab='c';
+let lbTab='p',popLB=null;
 async function leaderboard(){
   const my=++tok;root.scrollTop=0;const me=stats(),ri=rankIdx(me.ch);
-  const tabs=[['c','Komik Terpopuler'],['u','Pembaca Terajin']];
-  const head=`<div class="ks" style="margin-top:0"><div class="rk-h"><h2>Leaderboard</h2><span>VEYOMI</span></div><p class="rk-d">Komik paling populer dan pembaca yang paling banyak membaca chapter. Kamu: <b>${me.xp.toLocaleString()} XP</b> · ${me.ch.toLocaleString()} chapter${ri>=0?' · '+RK[ri][0]:''}</p><div class="rk-tabs">${tabs.map(t=>`<button data-lt="${t[0]}"${t[0]===lbTab?' class="sel"':''}>${t[1]}</button>`).join('')}</div><div id="lbb">${msg('Memuat…')}</div></div>`;
+  const tabs=[['p','Komik Populer'],['u','Paling Banyak Baca']];
+  const head=`<div class="ks" style="margin-top:0"><div class="rk-h"><h2>Leaderboard</h2><span>VEYOMI</span></div><p class="rk-d">Manhwa, manhua &amp; manga terpopuler, dan siapa yang paling banyak membaca chapter. Kamu: <b>${me.xp.toLocaleString()} XP</b> · ${me.ch.toLocaleString()} chapter${ri>=0?' · '+RK[ri][0]:''}</p><div class="rk-tabs">${tabs.map(t=>`<button data-lt="${t[0]}"${t[0]===lbTab?' class="sel"':''}>${t[1]}</button>`).join('')}</div><div id="lbb">${msg('Memuat…')}</div></div>`;
   root.innerHTML=hdr('h')+`<div class="vc">${head}</div>${foot}${bnav('h')}`;
   const box=$('#lbb',root);
   const users=async()=>{
-    let r;try{r=await SJ('lbu')}catch(e){return e.st===503?msg('Leaderboard global belum aktif di server ini.'):msg('Gagal memuat leaderboard. Coba lagi.')}
-    if(!r.c.length)return msg('Belum ada pembaca di leaderboard. Masuk ke akun dan baca chapter untuk muncul di sini.');
-    const U=r.c.map(x=>({n:String(x.n||'Anonim'),xp:+x.xp||0,ch:+x.ch||0,v:x.v})).sort((p,q)=>q.ch-p.ch||q.xp-p.xp);
+    let r,why='';try{r=await SJ('lbu')}catch(e){r={c:[]};why=e.st===503?'Server ranking global belum aktif, jadi yang tampil hanya bacaanmu di perangkat ini.':'Gagal memuat ranking global. Yang tampil hanya bacaanmu di perangkat ini.'}
+    let U=r.c.map(x=>({n:String(x.n||'Anonim'),xp:+x.xp||0,ch:+x.ch||0,v:x.v}));
+    const mn=AU?AU.n:'Kamu';if(!U.some(x=>x.n===mn)&&me.ch>0)U.push({n:mn,xp:me.xp,ch:me.ch,v:AU&&AU.v?1:0});
+    U.sort((p,q)=>q.ch-p.ch||q.xp-p.xp);
+    if(!U.length)return (why?`<p class="mut" style="font-size:12px">${why}</p>`:'')+msg('Belum ada pembaca. Baca chapter sampai selesai supaya kamu muncul di sini.');
     const pos=['first','second','third'];
     const pod=[1,0,2].map(i=>{const x=U[i];if(!x)return '';return `<div class="pd-i ${pos[i]}" style="--d:${i===0?0:i===1?160:320}ms"><span class="pd-n">${i+1}</span>${ph(x.n)}<h4>${E(x.n)}${x.v?VB:''}</h4><p>${rankIdx(x.ch)>=0?E(RK[rankIdx(x.ch)][0]):''}</p><div class="pd-b"><span class="cu" data-n="${x.ch}">${x.ch.toLocaleString()}</span> chapter</div></div>`}).join('');
     const row=(x,i)=>{const mine=AU&&AU.n===x.n,k=rankIdx(x.ch);
@@ -825,10 +950,13 @@ async function leaderboard(){
     let r;try{r=await SJ('top')}catch(e){return e.st===503?msg('Ranking global belum aktif di server ini.'):msg('Gagal memuat ranking.')}
     return r.c.length?r.c.map((x,i)=>`<a class="rk-e" href="#/komik/${enc(x.s)}/${enc(x.g)}" data-k><span class="rk-n">#${i+1}</span>${rkImg({i:x.i,t:x.m})}<div class="rk-i"><h4>${E(x.m||x.s)}</h4><p>${E(x.t||x.g)}</p></div><span class="rk-v">${fmtV(x.n)} baca</span></a>`).join(''):msg('Belum ada data. Selesaikan chapter untuk memulai ranking.')};
   const popular=async()=>{
-    let a=popItems;if(!a){try{a=items(await J('/populer')).slice(0,30);if(a.length)S('kmk:pop',{t:Date.now(),a})}catch(_){const sv=L('kmk:pop',null);a=sv&&sv.a||[]}}
-    return `<div id="lbc">${rankHTML(a,'all','Data populer belum tersedia.')}</div>`};
+    let a=popLB;if(!a){const g=p=>p.then(x=>x).catch(()=>[]);
+      const [A,B,C,D]=await Promise.all([g(J('/populer').then(items)),g(shJ('/popular',{page:1}).then(items)),g(mkJ('/home').then(mkItems)),g(kyJ('/home').then(d=>kyItems({trending:d.trending})))]);
+      a=mix(A,B,C,D).slice(0,40).map(x=>({...x,y:x.y||TY[x.s]||''}));
+      if(a.length){popLB=a;S('kmk:pop2',{t:Date.now(),a})}else{const sv=L('kmk:pop2',null)||L('kmk:pop',null);a=sv&&sv.a||[]}}
+    return `<div class="rk-tabs" id="lbr">${RT.map((t,i)=>`<button data-rt="${t[0]}"${i?'':' class="sel"'}>${t[1]}</button>`).join('')}</div><div id="lbc">${rankHTML(a,'all','Data populer belum tersedia.')}</div>`};
   const draw=async t=>{lbTab=t;box.innerHTML=msg('Memuat…');const h=await(t==='u'?users():t==='c'?comics():t==='m'?chapters():popular());if(my!==tok)return;box.innerHTML=h;box.querySelectorAll('.cu').forEach(el=>{const n=+el.dataset.n||0,t0=performance.now(),D=1100;const f=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=Math.round(n*e).toLocaleString();if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)});
-    if(t==='c'||t==='p'){const src=t==='c'?(gTop||localTop()):(popItems||(L('kmk:pop',{}).a)||[]);const tb=$('#lbr',box);
+    if(t==='c'||t==='p'){const src=t==='c'?(gTop||localTop()):(popLB||(L('kmk:pop2',{}).a)||[]);const tb=$('#lbr',box);
       if(tb)tb.querySelectorAll('[data-rt]').forEach(b=>b.addEventListener('click',()=>{tb.querySelectorAll('[data-rt]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');$('#lbc',box).innerHTML=rankHTML(src,b.dataset.rt,'Belum ada data.')}))}};
   root.querySelectorAll('[data-lt]').forEach(b=>b.addEventListener('click',()=>{root.querySelectorAll('[data-lt]').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');draw(b.dataset.lt)}));
   root.addEventListener('click',function f(e){if(my!==tok){root.removeEventListener('click',f);return}const t=e.target.closest('[data-lbp]');if(!t)return;e.preventDefault();S('kmk:lbp',L('kmk:lbp',1)?0:1);pushNow().catch(()=>{});draw('u')});
@@ -870,7 +998,7 @@ const PI={fire:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 
 function profile(openSheet){
   ++tok;root.scrollTop=0;
-  const s=stats(),ix=rankIdx(s.ch),cur=RK[Math.max(ix,0)],nx=RK[ix+1],got=ACH.filter(a=>a[2](s)).length,pf=pfGet();
+  const s=stats(),ix=rankIdx(s.ch),cur=RK[Math.max(ix,0)],nx=RK[ix+1],gotL=ACH.filter(a=>a[2](s)),got=gotL.length,pf=pfGet();
   const pct=ix<0?0:nx?Math.round((s.ch-cur[1])/(nx[1]-cur[1])*100):100;
   const nxt=nx?(nx[1]-s.ch).toLocaleString()+' chapter lagi untuk naik ke '+nx[0]:'Pangkat tertinggi tercapai!';
   const nm=AU?AU.n:'Tetamu',since=pfSince(),sd=new Date(since+'T00:00:00'),dd=Math.max(0,Math.floor((Date.now()-sd)/864e5));
@@ -878,21 +1006,25 @@ function profile(openSheet){
   const joined=sd.toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'});
   const avatar=pf.a?`<img src="${E(pf.a)}" alt="" referrerpolicy="no-referrer">`:`<div>${E(nm.charAt(0).toUpperCase())}</div>`;
   const banner=pf.b?`<img src="${E(pf.b)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">`:'';
-  root.innerHTML=hdr('p')+`<div class="vc"><div class="pf">
-    <div class="pf-bn">${banner}<span class="pf-ch" style="left:12px">${PI.fire}${s.st} Hari</span><span class="pf-ch" style="right:12px">${PI.star}${s.xp.toLocaleString()} XP</span></div>
-    <div class="pf-body">
-      <div class="pf-top"><div class="pf-av">${avatar}</div><div class="row" style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">${AU?'':'<a class="pf-btn" href="#/komik/@akun" data-k>Masuk / Daftar</a>'}<button class="pf-btn" data-pfo>${PI.edit}Kelola Profil</button></div></div>
-      <div class="pf-nm"><h2>${E(nm)}</h2>${AU&&AU.v?'<span class="pf-tg dev">Developer</span>':''}<span class="pf-tg lv">Lv.${s.lv}</span></div>
-      <p class="mut" style="margin:0;font-size:13px">${AU?'@'+E(nm.toLowerCase().replace(/\s+/g,'')):'Belum masuk · progres tersimpan di peranti ini'}</p>
-      <div class="pf-tgs"><span class="pf-tg">${ix<0?'Belum berpangkat':E(cur[0])}</span><span class="pf-tg">Streak terbaik ${L('kmk:bs',0)} hari</span><span class="pf-tg">${got} Lencana</span></div>
-      <div class="pf-lv"><div class="pf-lr"><b>${ix<0?'Belum berpangkat':E(cur[0])}</b><span>${nx?pct+'% → '+E(nx[0]):'Maks'}</span></div><div class="pbar"><i style="width:${pct}%"></i></div><p class="mut" style="font-size:12px;margin:0;text-align:center">${E(nxt)}</p></div>
-      <div class="pf-in"><div><small>Bergabung</small><b>${E(joined)}</b></div><div><small>Umur Akun</small><b>${E(age)}</b></div></div>
-      <div class="pf-sh">STATISTIK</div>
-      <div class="stats"><div class="stat"><strong>${s.ch.toLocaleString()}</strong><small>Chapter Dibaca</small></div><div class="stat"><strong>${s.cm}</strong><small>Komik Dibaca</small></div><div class="stat"><strong>${L('kmk:days',[]).length}</strong><small>Hari Aktif</small></div></div>
-    </div></div>
-    <div class="act" style="margin-top:0;margin-bottom:14px"><a class="lkb" href="#/komik/@akun" data-k>Akun</a><a class="lkb" href="#/komik/@misi" data-k>Misi</a><a class="lkb" href="#/komik/@notif" data-k>Notifikasi</a><a class="lkb" href="#/komik/@kalender" data-k>Kalender</a><a class="lkb" href="#/komik/@wrapped" data-k>Wrapped</a><a class="lkb" href="#/komik/@pustaka" data-k>Perpustakaan</a><a class="lkb" href="#/komik/@unduhan" data-k>Unduhan</a><a class="lkb" href="#/komik/@leaderboard" data-k>Leaderboard</a></div>
+  const dv=!!(AU&&AU.v),top5=gotL.slice(0,5);
+  root.innerHTML=hdr('p')+`<div class="vc"><div class="np">
+    <section class="np-hero"${pf.b?` style="background-image:linear-gradient(180deg,rgba(8,10,65,.15),rgba(8,10,55,.6),#0b0d42),url('${E(pf.b)}')"`:''}>
+      <div class="np-cover"><span class="np-ch">${PI.fire}${s.st} Hari</span><span class="np-ch">${PI.star}${s.xp.toLocaleString()} XP</span></div>
+      <div class="np-main">
+        <div class="np-aw"><div class="np-av${dv?' dev':''}">${avatar}</div>${dv?'<span class="np-cr">👑</span>':''}<button class="np-cam" data-pfo aria-label="Ubah avatar">📷</button></div>
+        <div class="np-inf"><h1>${E(nm)}${dv?'<span class="np-vf">✓</span>':''}</h1><p class="np-un">${AU?'@'+E(nm.toLowerCase().replace(/\s+/g,'')):'Belum masuk · progres tersimpan di peranti ini'}</p><span class="np-lv">⭐ Lv.${s.lv}</span>${dv?'<span class="np-lv dv">Developer</span>':''}</div>
+      </div>
+      <p class="np-bio">${ix<0?'Belum berpangkat':E(cur[0])} · Streak terbaik ${L('kmk:bs',0)} hari</p>
+      <div class="np-bd">${top5.length?top5.map(a=>`<div><i>${a[0]}</i><p>${E(a[1])}</p></div>`).join(''):'<p class="mut" style="grid-column:1/-1;font-size:12px;margin:0">Baca chapter pertamamu untuk membuka lencana.</p>'}</div>
+      ${AU?'':'<a class="np-in" href="#/komik/@akun" data-k>Masuk / Daftar</a>'}
+    </section>
+    <section class="np-st"><div><i>📖</i><b>${s.cm.toLocaleString()}</b><small>Komik Dibaca</small></div><div><i>📚</i><b>${s.ch.toLocaleString()}</b><small>Chapter Dibaca</small></div><div><i>🔥</i><b>${s.st}</b><small>Hari Streak</small></div><div><i>🗓️</i><b>${s.d}</b><small>Hari Aktif</small></div></section>
+    <section class="np-pn"><div class="np-pt"><h3>${ix<0?'Belum berpangkat':E(cur[0])}</h3><span>${nx?pct+'% → '+E(nx[0]):'Maks'}</span></div><div class="pbar"><i style="width:${pct}%"></i></div><p class="mut" style="font-size:12px;margin:0;text-align:center">${E(nxt)}</p><div class="pf-in"><div><small>Bergabung</small><b>${E(joined)}</b></div><div><small>Umur Akun</small><b>${E(age)}</b></div></div></section>
+    <section class="np-pn"><div class="np-pt"><h3>▶ Avatar &amp; Banner (GIF / URL)</h3><button data-pfo>✎ Kelola</button></div><p class="mut" style="font-size:12px;margin:0">Pasang avatar dan banner dari galeri atau URL. Banner GIF disokong.</p></section>
+    <section class="np-pn"><div class="np-pt"><h3>🏅 Lencana Saya</h3><span>${got}/${ACH.length}</span></div><div class="np-ag">${ACH.map(a=>{const on=a[2](s);return `<div class="${on?'':'off'}"><i>${a[0]}</i><p>${E(a[1])}</p></div>`}).join('')}</div></section>
+    </div>
+    <div class="act" style="margin-top:0;margin-bottom:14px"><a class="lkb" href="#/komik/@akun" data-k>Akun</a><a class="lkb" href="#/komik/@misi" data-k>Misi</a><a class="lkb" href="#/komik/@notif" data-k>Notifikasi</a><a class="lkb" href="#/komik/@kalender" data-k>Kalender</a><a class="lkb" href="#/komik/@wrapped" data-k>Wrapped</a><a class="lkb" href="#/komik/@pustaka" data-k>Perpustakaan</a><a class="lkb" href="#/komik/@leaderboard" data-k>Leaderboard</a></div>
     <div class="ks"><h2>Semua Pangkat</h2>${RK.map((r,i)=>{const on=i===ix,un=i<=ix;return `<div class="pr-e${on?' cur':''}${un?'':' lock'}"><span class="pr-m">${i+1}</span><div class="pr-i"><h3>${E(r[0])}</h3><p>${r[1].toLocaleString()} – ${r[2]?r[2].toLocaleString():'∞'} chapter</p></div><span class="pr-b">${on?'SEKARANG':un?'TERBUKA':'TERKUNCI'}</span></div>`}).join('')}</div>
-    <div class="ks"><h2>Lencana</h2><div class="badges">${ACH.map(a=>`<div class="ach${a[2](s)?'':' off'}"><small>${a[1]}</small></div>`).join('')}</div></div>
     <p class="mut" style="font-size:12px;text-align:center;margin-top:24px;line-height:1.6">Pangkat dihitung dari jumlah chapter unik yang selesai dibaca (≥96%). XP = 10 per chapter + bonus misi, 100 XP per level. Avatar & banner tersimpan di peranti ini.</p></div>${foot}${bnav('p')}`;
 
   /* ---- Kelola Profil: avatar & banner ---- */
@@ -931,15 +1063,15 @@ function profile(openSheet){
       try{const v=await pfFile(f,tgt);if(apply(tgt,v))done()}catch(er){msg(er.message||'Gagal memproses gambar.',1)}
     });
   };
-  const ob=$('[data-pfo]',root);if(ob)ob.addEventListener('click',sheet);
+  root.querySelectorAll('[data-pfo]').forEach(ob=>ob.addEventListener('click',sheet));
   if(openSheet===true)sheet();
 }
 
 async function detail(slug){
   const my=++tok;root.innerHTML=bar('Komik')+msg('Memuat…');
   try{
-    const d=await Jc(slug);if(my!==tok)return;await Promise.all([dlCfgP,dlReady]);if(my!==tok)return;
-    const m=d.metadata||{};tySet(slug,kind(m.type));const ch=d.chapters||[],age=String(m.age_rating||'');
+    const d=await Jc(slug);if(my!==tok)return;await dlWait();if(my!==tok)return;
+    const m=d.metadata||{};tySet(slug,kind(m.type));stSet(slug,m.status);const stv=stNorm(m.status);const ch=d.chapters||[],age=String(m.age_rating||'');
     if(/(^|\D)(17|18|21)/.test(age)&&!ask18('Komik ini berating '+age+'. Lanjut?')){history.back();return}
     const rd=new Set(L('kmk:r:'+slug,[])),first=ch[ch.length-1],last=ch[0];
     const href=c=>'#/komik/'+enc(slug)+'/'+enc(c.slug);
@@ -952,7 +1084,7 @@ async function detail(slug){
     if(pe){const ix=ch.findIndex(c=>c.slug===pe.c);
       if(pe.p<96&&ix>=0)cbtn=`<a class="kcn" href="${href(ch[ix])}" data-k><span>Lanjutkan · ${E(ch[ix].chapter)}</span><small>${pe.p}%</small></a>`;
       else if(pe.p>=96&&ix>0)cbtn=`<a class="kcn" href="${href(ch[ix-1])}" data-k><span>Lanjut · ${E(ch[ix-1].chapter)}</span><small>berikutnya</small></a>`}
-    root.innerHTML=bar(d.title)+`<div class="kd"><div class="kh">${cov(d.image)||cvr(slug,'')?`<img class="kcv" decoding="async" referrerpolicy="no-referrer" src="${E(cov(d.image)||cvr(slug,''))}" alt="${E(d.title)}">`:ph(d.title)}<div><h2>${E(d.title)}</h2>${d.title_indonesian?`<p>${E(d.title_indonesian)}</p>`:''}${kind(m.type)?`<p><span class="kco ${kind(m.type).toLowerCase()}">${kind(m.type)} · ${CT[kind(m.type)][1]}</span></p>`:''}<p>${[kind(m.type)?'':m.type,m.status,m.author].filter(Boolean).map(E).join(' · ')}</p>${m.age_rating?`<p>Rating ${E(m.age_rating)}</p>`:''}</div></div>${prog}<div class="kt">${(d.genres||[]).map(g=>`<span>${E(g.name)}</span>`).join('')}</div><div class="ky">${E(d.synopsis)}</div><div class="act">${bmBtn(slug)}${lkBtn('m:'+slug)}</div>${cbtn}${ch.length?`<div class="kn"><a href="${href(first)}" data-k>Mulai baca</a><a class="g" href="${href(last)}" data-k>${E(last.chapter)}</a></div>`:''}<h2>Daftar Chapter (${ch.length})</h2>${ch.length?(DLOK(slug)?`<div class="act"><button class="lkb on" data-dlall="${E(slug)}">Unduh semua</button><a class="lkb" href="#/komik/@unduhan" data-k>Unduhan saya</a></div>`:(dlCfg?'<p class="mut" style="font-size:12px;margin:0 0 10px">Unduhan offline tidak tersedia untuk komik ini.</p>':'')):''}<input class="kq" id="kf" placeholder="Cari nomor chapter…" style="width:100%;margin-bottom:6px"><div class="kl" id="kl"></div>${cmBox('m:'+slug)}</div>`;bindSoc(root);
+    root.innerHTML=bar(d.title)+`<div class="kd"><div class="kh">${cov(d.image)||cvr(slug,'')?`<img class="kcv" decoding="async" referrerpolicy="no-referrer" src="${E(cov(d.image)||cvr(slug,''))}" alt="${E(d.title)}">`:ph(d.title)}<div><h2>${E(d.title)}</h2>${d.title_indonesian?`<p>${E(d.title_indonesian)}</p>`:''}${kind(m.type)||stv?`<p>${kind(m.type)?`<span class="kco ${kind(m.type).toLowerCase()}">${kind(m.type)} · ${CT[kind(m.type)][1]}</span>`:''}${stv?` <span class="kst in ${stv.toLowerCase()}">${stv==='Ongoing'?'● ':'✓ '}${stv}</span>`:''}</p>`:''}<p>${[kind(m.type)?'':m.type,m.status,m.author].filter(Boolean).map(E).join(' · ')}</p>${m.age_rating?`<p>Rating ${E(m.age_rating)}</p>`:''}</div></div>${prog}<div class="kt">${(d.genres||[]).map(g=>`<span>${E(g.name)}</span>`).join('')}</div><div class="ky">${E(d.synopsis)}</div><div class="act">${bmBtn(slug)}${lkBtn('m:'+slug)}</div>${cbtn}${ch.length?`<div class="kn"><a href="${href(first)}" data-k>Mulai baca</a><a class="g" href="${href(last)}" data-k>${E(last.chapter)}</a></div>`:''}<h2>Daftar Chapter (${ch.length})</h2>${ch.length?(DLOK(slug)?`<div class="act"><button class="lkb on" data-dlall="${E(slug)}">Unduh semua</button><a class="lkb" href="#/komik/@unduhan" data-k>Unduhan saya</a></div>`:(dlCfg?'<p class="mut" style="font-size:12px;margin:0 0 10px">Unduhan offline tidak tersedia untuk komik ini.</p>':'')):''}<input class="kq" id="kf" placeholder="Cari nomor chapter…" style="width:100%;margin-bottom:6px"><div class="kl" id="kl"></div>${cmBox('m:'+slug)}</div>`;bindSoc(root);
     const draw=(f,all)=>{
       const a=f?ch.filter(c=>c.chapter.toLowerCase().includes(f)):ch,v=all||f?a:a.slice(0,60);
       $('#kl',root).innerHTML=v.map(c=>{const g=gm[c.slug],fin=rd.has(c.slug),pp=!fin&&g&&g[0]>0&&g[0]<96?g[0]:0;return `<a class="${fin?'rd':pp?'pp':''}"${pp?` style="--p:${pp}%"`:''} href="${href(c)}" data-k><span>${E(c.chapter)}</span><small>${fin?'<b class="kdn">✓</b>':''}${pp?`<b class="kpt">${pp}%</b>`:''}${E(c.date)}${dlBtn(slug,c.slug)}</small></a>`}).join('')+(!all&&!f&&a.length>60?`<a href="#" data-all>Tampilkan semua (${a.length})</a>`:'')||msg('Chapter tidak ditemukan.');
@@ -960,7 +1092,8 @@ async function detail(slug){
     draw('');
     $('#kf',root).addEventListener('input',e=>draw(e.target.value.trim().toLowerCase()));
     $('#kl',root).addEventListener('click',e=>{if(e.target.closest('[data-all]')){e.preventDefault();e.stopPropagation();draw('',1)}});
-  }catch(_){if(my===tok)root.innerHTML=bar('Komik')+msg('Gagal memuat komik. Coba lagi nanti.')}
+  }catch(e){console.error('detail',slug,e);if(my===tok){const w=String((e&&e.message)||''),why=w==='diblokir'?'Konten ini tidak tersedia.':w==='kosong'?'Sumber tidak memberi data untuk komik ini.':(e&&e.name==='AbortError')?'Server terlalu lambat membalas.':/^(4|5)\d\d$/.test(w)?'Sumber membalas ralat '+w+'.':navigator.onLine===false?'Tidak ada koneksi internet.':'Terjadi kesalahan saat menampilkan data.';
+    root.innerHTML=bar('Komik')+msg('Gagal memuat komik. '+why)+(w==='diblokir'?'':'<a class="km2" href="#" data-rd>Coba lagi</a>');const rb=$('[data-rd]',root);if(rb)rb.addEventListener('click',ev=>{ev.preventDefault();detail(slug)})}}
 }
 
 /* v67: jejak kemajuan baca (peratus ikut gambar yang sudah dilepasi) */
@@ -983,13 +1116,14 @@ addEventListener('pagehide',flush);document.addEventListener('visibilitychange',
 async function reader(slug,seg){
   const my=++tok;root.innerHTML=bar('Memuat…');
   try{
-    await dlReady;dlRev();const loc=await dlLocal(seg);const d=loc?loc.d:await Jch(seg,slug);if(my!==tok)return;
+    await dlWait();dlRev();const loc=await dlLocal(seg);const d=loc?loc.d:await Jch(seg,slug);if(my!==tok)return;
     const nv=d.navigation||{},px2=d.imagesproxy||[];
     const ims=loc?loc.urls.map(u=>({u,p:''})):(d.images||[]).map((u,i)=>({u,p:px2[i]||''})).filter(x=>!/promosi/i.test(x.u));
     const lk=(s,c,t)=>s?`<a class="${c}" href="#/komik/${enc(slug)}/${enc(s)}" data-k>${t}</a>`:'';
     const nav=`<div class="kn">${lk(nv.previousChapter,'g','‹ Sebelumnya')}<a class="g" href="#/komik/${enc(slug)}" data-k>Daftar</a>${lk(nv.nextChapter,'','Berikutnya ›')}</div>`;
     const sv=L('kmk:g:'+slug,{})[seg],t0=sv&&sv[0]>0&&sv[0]<96?+sv[1]||0:0;
-    root.innerHTML=bar((loc?'':'')+(d.manga_title||'')+' · '+(d.chapter_title||'')).replace(/<\/div>$/,'<div class="kpb"><i></i></div></div>')+`<div class="ki">${ims.map((x,i)=>`<img loading="${i<3||i<=Math.floor(t0)+1?'eager':'lazy'}" referrerpolicy="no-referrer" src="${E(x.u)}" data-o="${E(x.u)}" data-p="${E(x.p)}" alt="">`).join('')}</div><div class="kd">${nav}<div class="act">${lkBtn('c:'+seg)}</div>${cmBox('c:'+seg)}</div>`;
+    const ct0=String(d.chapter_title||'').trim(),cm=ct0.match(/chapter\s*[\d.]+/i)||ct0.match(/^[\d.]+/),chl=cm?(/^[\d.]+$/.test(cm[0])?'Chapter '+cm[0]:cm[0].replace(/chapter\s*/i,'Chapter ')):ct0.slice(0,22);
+    root.innerHTML=`<div class="kb"><button data-kb aria-label="Kembali">‹</button><h1>${E(d.manga_title||'')}</h1>${chl?`<span class="kch">${E(chl)}</span>`:''}<div class="kpb"><i></i></div></div>`+`<div class="ki">${ims.map((x,i)=>`<img loading="${i<3||i<=Math.floor(t0)+1?'eager':'lazy'}" referrerpolicy="no-referrer" src="${E(x.u)}" data-o="${E(x.u)}" data-p="${E(x.p)}" alt="">`).join('')}</div><div class="kd">${nav}<div class="act">${lkBtn('c:'+seg)}</div>${cmBox('c:'+seg)}</div>`;
     (root.classList.contains('emb')?scrollTo(0,0):root.scrollTop=0);
     const me=cur={slug,seg,imgs:[...root.querySelectorAll('.ki img')],title:d.chapter_title||'',mt:d.manga_title||'',cov:(CV[slug]||{}).i||'',next:nv.nextChapter||'',bar:$('.kpb i',root),ready:false,moved:false,done:false,pos:t0,pct:sv&&t0?sv[0]:0};
     if(t0>0.02){
@@ -1017,11 +1151,11 @@ function show(){
   root.classList.add('on');
   const [,,a,b]=h.split('/').map(x=>{try{return decodeURIComponent(x)}catch(_){return x}});
   chk();if(AU&&Date.now()-pT>6e5){pT=Date.now();pull().catch(()=>{})}
-  Promise.resolve(a==='@profil'?profile():a==='@pustaka'?library():a==='@notif'?notif():a==='@misi'?missions():a==='@kalender'?(calM=null,calendar()):a==='@wrapped'?wrapped(b):a==='@unduhan'?downloads():a==='@leaderboard'?leaderboard():a==='@akun'?account():a==='@about'?doc('Tentang VEYOMI',ABOUT):a==='@terms'?doc('Syarat & Ketentuan',TERMS):a==='genre'&&b?genre(b):a?(b?reader(a,b):detail(a)):home()).then(()=>{const sp=document.getElementById('spl');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),400)}if(pos[h]!=null){if(cur)cur.moved=true;root.scrollTop=pos[h]}});
+  Promise.resolve(a==='@profil'?profile():a==='@pustaka'?library():a==='@notif'?notif():a==='@misi'?missions():a==='@kalender'?(calM=null,calendar()):a==='@wrapped'?wrapped(b):a==='@leaderboard'?leaderboard():a==='@akun'?account():a==='@about'?doc('Tentang VEYOMI',ABOUT):a==='@terms'?doc('Syarat & Ketentuan',TERMS):a==='genre'&&b?genre(b):a?(b?reader(a,b):detail(a)):home()).then(()=>{const sp=document.getElementById('spl');if(sp){sp.classList.add('out');setTimeout(()=>sp.remove(),400)}if(pos[h]!=null){if(cur)cur.moved=true;root.scrollTop=pos[h]}});
 }
 const go=h=>{if(h===location.hash){show();return}pos[location.hash]=root.scrollTop;history.pushState({k:1},'',h);show()};
 root.addEventListener('click',e=>{if(act(e)||act2(e))return;
-  const dx=e.target.closest('[data-x]');if(dx){e.preventDefault();e.stopPropagation();delete PG[dx.dataset.x];pgSave();const row=dx.closest('#kcn');dx.closest('.kc').remove();if(row&&!row.querySelector('.kc'))row.remove();return}
+  const dx=e.target.closest('[data-x]');if(dx){e.preventDefault();e.stopPropagation();delete PG[dx.dataset.x];pgSave();const row=dx.closest('#kcn');dx.closest('.kc').remove();if(row&&!row.querySelector('.kc,.kk-cont'))row.remove();return}
   const tp=e.target.closest('[data-top]');if(tp){e.preventDefault();if(cur){cur.moved=true;cur.pos=0;cur.pct=0;if(cur.bar)cur.bar.style.width='0%'}root.scrollTop=0;const t=tp.closest('.ktoast');if(t)t.remove();return}
   const sc=e.target.closest('[data-sc]');if(sc){e.preventDefault();const id=sc.dataset.sc,el=$('#'+id,root);
     if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
